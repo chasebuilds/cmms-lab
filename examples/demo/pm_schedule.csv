@@ -1,0 +1,75 @@
+task,asset,description,interval_days,craft,est_hours,first_due
+PM-P-101-INSP,P-101,Inspect seals and vibration,14,MECH,2.0,2025-09-08
+PM-P-101-LUBE,P-101,Lubricate bearings,30,MECH,3.0,2025-09-25
+PM-P-101-ALGN,P-101,Check alignment,90,MECH,6.0,2025-09-27
+PM-P-102-INSP,P-102,Inspect seals and vibration,14,MECH,2.0,2025-09-06
+PM-P-102-LUBE,P-102,Lubricate bearings,30,MECH,3.0,2025-09-01
+PM-P-102-ALGN,P-102,Check alignment,90,MECH,6.0,2025-10-21
+PM-P-103-INSP,P-103,Inspect seals and vibration,14,MECH,2.0,2025-09-05
+PM-P-103-LUBE,P-103,Lubricate bearings,30,MECH,3.0,2025-09-29
+PM-P-103-ALGN,P-103,Check alignment,90,MECH,6.0,2025-09-19
+PM-P-104-INSP,P-104,Inspect seals and vibration,14,MECH,2.0,2025-09-02
+PM-P-104-LUBE,P-104,Lubricate bearings,30,MECH,3.0,2025-09-10
+PM-P-104-ALGN,P-104,Check alignment,90,MECH,6.0,2025-10-09
+PM-P-105-INSP,P-105,Inspect seals and vibration,14,MECH,2.0,2025-09-02
+PM-P-105-LUBE,P-105,Lubricate bearings,30,MECH,3.0,2025-09-24
+PM-P-105-ALGN,P-105,Check alignment,90,MECH,6.0,2025-10-28
+PM-P-106-INSP,P-106,Inspect seals and vibration,14,MECH,2.0,2025-09-07
+PM-P-106-LUBE,P-106,Lubricate bearings,30,MECH,3.0,2025-09-30
+PM-P-106-ALGN,P-106,Check alignment,90,MECH,6.0,2025-10-07
+PM-CV-201-INSP,CV-201,Inspect belt and tracking,14,MECH,3.0,2025-09-10
+PM-CV-201-LUBE,CV-201,Lubricate bearings and chain,30,MECH,3.0,2025-09-27
+PM-CV-201-ELEC,CV-201,Check motor and sensors,90,ELEC,4.0,2025-11-23
+PM-CV-202-INSP,CV-202,Inspect belt and tracking,14,MECH,3.0,2025-09-03
+PM-CV-202-LUBE,CV-202,Lubricate bearings and chain,30,MECH,3.0,2025-09-02
+PM-CV-202-ELEC,CV-202,Check motor and sensors,90,ELEC,4.0,2025-11-13
+PM-CV-203-INSP,CV-203,Inspect belt and tracking,14,MECH,3.0,2025-09-01
+PM-CV-203-LUBE,CV-203,Lubricate bearings and chain,30,MECH,3.0,2025-09-17
+PM-CV-203-ELEC,CV-203,Check motor and sensors,90,ELEC,4.0,2025-10-23
+PM-CV-204-INSP,CV-204,Inspect belt and tracking,14,MECH,3.0,2025-09-13
+PM-CV-204-LUBE,CV-204,Lubricate bearings and chain,30,MECH,3.0,2025-09-09
+PM-CV-204-ELEC,CV-204,Check motor and sensors,90,ELEC,4.0,2025-09-13
+PM-CV-205-INSP,CV-205,Inspect belt and tracking,14,MECH,3.0,2025-09-05
+PM-CV-205-LUBE,CV-205,Lubricate bearings and chain,30,MECH,3.0,2025-09-14
+PM-CV-205-ELEC,CV-205,Check motor and sensors,90,ELEC,4.0,2025-10-05
+PM-AC-301-SERV,AC-301,Service filters and drains,30,MECH,4.0,2025-09-01
+PM-AC-301-OVHL,AC-301,Valve and cooler check,180,MECH,16.0,2025-10-29
+PM-AC-301-ELEC,AC-301,Check motor starter,90,ELEC,3.0,2025-09-13
+PM-AC-302-SERV,AC-302,Service filters and drains,30,MECH,4.0,2025-09-17
+PM-AC-302-OVHL,AC-302,Valve and cooler check,180,MECH,16.0,2025-12-24
+PM-AC-302-ELEC,AC-302,Check motor starter,90,ELEC,3.0,2025-10-03
+PM-MX-401-INSP,MX-401,Inspect seals and gearbox,30,MECH,4.0,2025-09-02
+PM-MX-401-OIL,MX-401,Change gearbox oil,180,MECH,8.0,2025-12-22
+PM-MX-402-INSP,MX-402,Inspect seals and gearbox,30,MECH,4.0,2025-09-07
+PM-MX-402-OIL,MX-402,Change gearbox oil,180,MECH,8.0,2025-11-06
+PM-MX-403-INSP,MX-403,Inspect seals and gearbox,30,MECH,4.0,2025-09-26
+PM-MX-403-OIL,MX-403,Change gearbox oil,180,MECH,8.0,2025-11-15
+PM-PR-501-HYD,PR-501,Check hydraulics,30,MECH,4.0,2025-09-12
+PM-PR-501-SAFE,PR-501,Test guards and interlocks,30,INST,3.0,2025-09-26
+PM-PR-501-CAL,PR-501,Calibrate sensors,90,INST,6.0,2025-11-24
+PM-PR-502-HYD,PR-502,Check hydraulics,30,MECH,4.0,2025-09-28
+PM-PR-502-SAFE,PR-502,Test guards and interlocks,30,INST,3.0,2025-09-07
+PM-PR-502-CAL,PR-502,Calibrate sensors,90,INST,6.0,2025-11-01
+PM-PR-503-HYD,PR-503,Check hydraulics,30,MECH,4.0,2025-09-30
+PM-PR-503-SAFE,PR-503,Test guards and interlocks,30,INST,3.0,2025-09-19
+PM-PR-503-CAL,PR-503,Calibrate sensors,90,INST,6.0,2025-10-17
+PM-CH-601-INSP,CH-601,Check refrigerant and pumps,30,MECH,4.0,2025-09-26
+PM-CH-601-CTRL,CH-601,Check controls,90,INST,4.0,2025-10-07
+PM-CH-602-INSP,CH-602,Check refrigerant and pumps,30,MECH,4.0,2025-09-23
+PM-CH-602-CTRL,CH-602,Check controls,90,INST,4.0,2025-09-04
+PM-BL-701-WEEK,BL-701,Weekly boiler checks,7,MECH,2.0,2025-09-07
+PM-BL-701-BURN,BL-701,Burner service,90,MECH,12.0,2025-09-28
+PM-BL-701-CTRL,BL-701,Test controls and trips,30,INST,4.0,2025-09-03
+PM-SG-801-IR,SG-801,Infrared scan,90,ELEC,6.0,2025-11-08
+PM-SG-801-SERV,SG-801,Breaker service,180,ELEC,16.0,2025-11-29
+PM-MCC-802-IR,MCC-802,Infrared scan,90,ELEC,4.0,2025-09-27
+PM-MCC-802-INSP,MCC-802,Inspect starters,60,ELEC,4.0,2025-10-08
+PM-MCC-803-IR,MCC-803,Infrared scan,90,ELEC,4.0,2025-10-01
+PM-MCC-803-INSP,MCC-803,Inspect starters,60,ELEC,4.0,2025-09-15
+PM-FN-901-INSP,FN-901,Inspect belts and bearings,60,MECH,2.0,2025-09-21
+PM-FN-902-INSP,FN-902,Inspect belts and bearings,60,MECH,2.0,2025-10-10
+PM-FN-903-INSP,FN-903,Inspect belts and bearings,60,MECH,2.0,2025-09-04
+PM-DC-951-FILT,DC-951,Check filters and valves,30,MECH,3.0,2025-09-29
+PM-LT-961-INSP,LT-961,Inspect lighting circuits,90,ELEC,3.0,2025-11-09
+PM-LT-962-INSP,LT-962,Inspect lighting circuits,90,ELEC,3.0,2025-10-12
+PM-CP-971-INSP,CP-971,Inspect chargers,60,ELEC,2.0,2025-09-06

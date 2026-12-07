@@ -1,0 +1,34 @@
+# cmms-lab policy. Every value is a local example to tune, not a standard.
+name = "Example policy (local thresholds, not a standard)"
+organisation = "Synthetic Manufacturing Plant (fictional)"
+synthetic = true               # true only for generated data; real data is never labelled so
+
+[thresholds]
+pm_grace_pct = 10              # PM on time: done by its due date plus this share of the interval
+pm_grace_min_days = 1          # and the grace window is never shorter than this many days
+pm_compliance_min_pct = 80     # CM001: an asset's PM compliance below this
+pm_min_due = 4                 # CM001: at least this many judgeable PMs due on the asset
+emergency_window_days = 90     # CM002: emergencies counted this many days after a missed PM
+emergency_after_min = 3        # CM002: at least this many in that window
+emergency_rise_ratio = 2       # CM002: and at least this many times the asset's own rate before
+repeat_days = 30               # CM003: a failure with the same code this soon after the last
+repeat_min_failures = 3        # CM003: a chain of at least this many failures
+backlog_max_weeks = 4          # CM004: total backlog of a craft above this many crew-weeks
+backlog_min_run = 4            # CM004: for at least this many weeks in a row
+capacity_avg_weeks = 4         # crew-weeks divide by mean available hours over this many weeks
+emergency_share_max_pct = 20   # CM005: emergency share of a month's labor hours above this
+emergency_share_min_hours = 100  # CM005: months with at least this many labor hours are judged
+schedule_compliance_min_pct = 75  # CM006: a week's schedule compliance below this
+schedule_min_wos = 10          # CM006: weeks with at least this many scheduled are judged
+schedule_min_weeks = 3         # CM006: a finding needs at least this many weeks below
+target_days_p1 = 2             # CM007: open longer than this many days, priority 1
+target_days_p2 = 14            # CM007: priority 2
+target_days_p3 = 45            # CM007: priority 3
+target_days_p4 = 120           # CM007: priority 4
+close_lag_days = 14            # CM011: closed more than this many days after the last labor
+mtbf_min_failures = 3          # MTBF shown only from this many failures ("too few failures")
+mttr_min_repairs = 3           # MTTR shown only from this many timed repairs
+
+[story]
+min_events = 3                 # a story needs at least this many events (failures, weeks)
+dip_pct = 85                   # a week below this share of the craft's median capacity is a dip

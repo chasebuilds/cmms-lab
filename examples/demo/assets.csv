@@ -1,0 +1,33 @@
+asset,description,class,criticality,area,install_year
+P-101,Process water pump 1,pump,A,Utilities,2012
+P-102,Process water pump 2,pump,A,Utilities,2012
+P-103,Slurry transfer pump,pump,B,Mixing,2016
+P-104,Batch feed pump,pump,A,Mixing,2014
+P-105,Cooling water pump,pump,B,Utilities,2018
+P-106,Sump pump,pump,C,Warehouse,2010
+CV-201,Infeed conveyor,conveyor,B,Packaging,2015
+CV-202,Transfer conveyor,conveyor,B,Packaging,2015
+CV-203,Case conveyor,conveyor,A,Packaging,2017
+CV-204,Palletizer conveyor,conveyor,B,Packaging,2019
+CV-205,Return conveyor,conveyor,C,Warehouse,2011
+AC-301,Air compressor 1,compressor,A,Utilities,2013
+AC-302,Air compressor 2,compressor,B,Utilities,2020
+MX-401,Batch mixer 1,mixer,A,Mixing,2014
+MX-402,Batch mixer 2,mixer,A,Mixing,2014
+MX-403,Premix tank agitator,mixer,B,Mixing,2019
+PR-501,Forming press 1,press,A,Press shop,2016
+PR-502,Forming press 2,press,A,Press shop,2016
+PR-503,Trim press,press,B,Press shop,2021
+CH-601,Process chiller 1,chiller,B,Utilities,2017
+CH-602,Process chiller 2,chiller,B,Utilities,2017
+BL-701,Steam boiler,boiler,A,Utilities,2009
+SG-801,Main switchgear,switchgear,A,Utilities,2008
+MCC-802,"Motor control centre, mixing",mcc,B,Mixing,2014
+MCC-803,"Motor control centre, packaging",mcc,B,Packaging,2015
+FN-901,Exhaust fan 1,fan,C,Press shop,2012
+FN-902,Exhaust fan 2,fan,C,Press shop,2012
+FN-903,Warehouse fan,fan,C,Warehouse,2018
+DC-951,Dust collector,dust collector,B,Mixing,2016
+LT-961,"Lighting panel, plant floor",lighting,C,Packaging,2010
+LT-962,"Lighting panel, warehouse",lighting,C,Warehouse,2010
+CP-971,Battery charger bank,charger,C,Warehouse,2020

@@ -1,0 +1,176 @@
+cmms-lab report, Synthetic Manufacturing Plant (fictional), cmms-lab 0.1.0
+
+Window: 56 weeks, 2025-09-01 to 2026-09-27; 32 assets, 74 PM tasks, 3 crafts.
+Work orders created in the window: 1,240 (PM 878, corrective 284, emergency 66, project 12); 2,876 work order and labor rows read, 7 left out (CM013).
+Labor hours: 5,858.8 on 1,629 labor rows (PM 2,704.2, corrective 2,375.5, emergency 242.2, project 536.8).
+PM compliance: 87.2% (741 of 850 PMs due done by the due date plus the grace window of 10% of the interval, at least 1 day; 51 late, 58 missed).
+Schedule compliance: 88.7% (977 of 1102 scheduled PM and corrective work orders done in their scheduled week).
+Emergency share of labor: 4.1%; planned 91.4%, reactive 8.6%, planned to reactive 10.6 to 1.
+Total backlog at the end, crew-weeks: ELEC 2.7, INST 0.6, MECH 1.2.
+Findings to review: 17 (on 11 assets, plus craft, plant and priority findings), and 7 data-quality findings.
+Labor hours in findings, counted once: 623.8 (summed by finding 709.2, overlap removed 85.5: 15 work orders sit in more than one finding).
+
+Labor hours are never added across findings. A work order can sit in more than one finding (an emergency after a missed PM that is also a repeat failure, say); each finding shows the labor on its own work orders, and the headline counts each work order's labor once, over the union of every finding's work orders. The sum by finding and the overlap removed are shown beside it.
+
+Stories found
+- P-104 (Batch feed pump, pump, criticality A): PMs stopped being done on time from the one due 2026-01-20. 3 of the 5 PMs due from then to 2026-03-03 were missed or late, against 16 of 17 on time before. MECH crew capacity was below 85% of its median (144 available hours a week) in 6 of the 8 weeks up to 2026-01-20, at its lowest 50%. Emergency work orders followed: the first on 2026-03-05, 44 days after that first missed PM, and 5 in the 90 days after the PM due 2026-03-03 against 0.5 expected at the asset's own rate before. Labor on those emergencies: 25.5 hours. Likely causes to check: lubrication, inspection or adjustment skipped long enough for wear to progress; a PM that was deferred and never caught up after a busy period; a change in duty or operating conditions on the asset; a failure mode the PM tasks do not cover.
+- CV-203 (Case conveyor, conveyor, criticality A): 13 failures coded BELT-TRACK from 2025-11-14 to 2026-05-07, median 15 days apart (from 1 to 29). They are 13 of the 19 failures on the asset in that span. Each repair was closed and the failure came back: a fix that does not hold. Cause codes recorded: MISALIGNMENT 5, WEAR 4, UNKNOWN 2, blank 2. Labor on the chain: 81.5 hours. A project work order on the asset was completed on 2026-05-15. No failure with this code in the 143 days after the last one. Likely causes to check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code.
+- ELEC backlog: a mean of 0.7 crew-weeks in the first half of the window and 3.7 in the second (from the week of 2026-03-16). It passed 4.0 crew-weeks in the week of 2026-05-11 and was above it at the end of 10 of the 20 weeks from then on, peaking at 6.7 crew-weeks in the week of 2026-06-01. Available ELEC hours went from 64 a week in the first half to 52 in the second, while estimated hours of new ELEC work went from 18 a week to 36 (14 of them project work). At the peak, 4.3 of the 6.7 crew-weeks were ready to schedule. Likely causes to check: crew capacity below the work coming in (a vacancy, long absence or overtime limit); a project or shutdown load landing on one craft; work orders waiting on parts or access piling up; estimates on open work orders set too high or never updated.
+
+Review queue (review findings first, then data quality)
+#   Rule   Subject            Events  First       Last        Labor h  WOs
+1   CM006  plant              4       2025-11-24  2026-05-31  143.2    31
+2   CM004  ELEC               11      2026-05-11  2026-07-05  0.0      0
+3   CM007  priority 3         1       2026-04-20  2026-04-20  0.0      1
+4   CM003  CV-203 BELT-TRACK  13      2025-11-14  2026-05-07  81.5     13
+5   CM002  P-104              5       2026-03-03  2026-05-16  25.5     5
+6   CM003  P-104 CAVITATION   5       2026-03-24  2026-06-12  35.5     5
+7   CM001  MX-401             4       2025-09-02  2026-06-29  11.5     4
+8   CM002  CV-203             3       2025-11-24  2026-01-22  12.0     3
+9   CM003  P-102 COUPLING     3       2025-10-01  2025-10-12  25.5     3
+10  CM003  PR-501 SENSOR      3       2026-03-03  2026-04-11  36.5     3
+11  CM001  CH-601             4       2025-12-25  2026-07-23  19.0     4
+12  CM001  DC-951             4       2025-11-28  2026-09-24  6.0      4
+13  CM002  AC-302             3       2025-09-17  2025-11-18  11.0     3
+14  CM003  AC-302 OVERHEAT    3       2025-11-15  2025-11-22  32.2     3
+15  CM003  P-103 IMPELLER     3       2026-05-25  2026-06-06  29.0     3
+16  CM001  CP-971             3       2026-03-05  2026-09-01  5.8      3
+17  CM001  LT-962             1       2026-04-10  2026-04-10  0.0      1
+18  CM011  work_orders.csv    20      2025-11-08  2026-07-06  69.8     20
+19  CM009  work_orders.csv    12      2025-09-10  2026-06-24  119.2    12
+20  CM010  work_orders.csv    5       2025-09-15  2026-05-19  0.0      5
+21  CM013  labor.csv          5                               0.0      0
+22  CM012  work_orders.csv    4       2026-03-14  2026-07-29  35.8     4
+23  CM008  work_orders.csv    3       2025-11-14  2026-05-03  10.2     3
+24  CM013  work_orders.csv    2                               0.0      0
+
+Likely causes to check
+1. plant, CM006 Schedule compliance below target: Schedule compliance below 75% in 4 of 54 judged weeks (weeks with at least 10 scheduled work orders): week of 2025-11-24 68%, week of 2025-12-22 72%, week of 2025-12-29 65%, week of 2026-05-25 71%. Over the window 88.7% of scheduled work orders were done in their scheduled week. Check: holiday, shutdown or absence weeks scheduled at full capacity; emergency work breaking into the weekly schedule; parts, permits or access not ready when the week started; the scheduled date not updated when a job was moved.
+2. ELEC, CM004 Craft backlog above limit: Total backlog above 4.0 crew-weeks at the end of 11 of 56 weeks; the longest run is 8 weeks from the week of 2026-05-11. Peak 6.7 crew-weeks (308 estimated hours over a mean 46 available hours a week) in the week of 2026-06-01, of which ready backlog 4.3 crew-weeks. Check: crew capacity below the work coming in (a vacancy, long absence or overtime limit); a project or shutdown load landing on one craft; work orders waiting on parts or access piling up; estimates on open work orders set too high or never updated.
+3. priority 3, CM007 Work orders open past their priority target: 1 work order open past the 45-day target for priority 3 at the end of the data (2026-09-27); the oldest is WO-10748 on AC-301, 160 days old. By craft: MECH 1. Check: work orders waiting on parts, a contractor or a shutdown window; work that was done but never closed in the CMMS; a priority set at creation that no longer fits the job; too few hours of the craft for the work coming in.
+4. CV-203 BELT-TRACK, CM003 Repeat failure with the same failure code: 13 failures coded BELT-TRACK, each within 30 days of the one before, in 1 chain, from 2025-11-14 to 2026-05-07; median 15 days apart. The repairs closed and the same failure came back. Check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code.
+5. P-104, CM002 Emergency work rising after missed PMs: 5 emergency work orders in the 90 days after the PM due 2026-03-03 was missed or late, against 0.5 expected at the asset's own rate before it (1 emergency in 184 days). The first came on 2026-03-05, 2 days after that due date. Check: lubrication, inspection or adjustment skipped long enough for wear to progress; a PM that was deferred and never caught up after a busy period; a change in duty or operating conditions on the asset; a failure mode the PM tasks do not cover.
+6. P-104 CAVITATION, CM003 Repeat failure with the same failure code: 5 failures coded CAVITATION, each within 30 days of the one before, in 1 chain, from 2026-03-24 to 2026-06-12; median 20 days apart. The repairs closed and the same failure came back. Check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code.
+7. MX-401, CM001 PM compliance below target: 4 of 15 PMs due were not done on time (3 late, 1 missed): PM compliance 73.3% against a target of 80%. Not on time from the PM due 2025-09-02 to the one due 2026-06-29. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-MX-401-INSP every 30 days, 3.0 days; PM-MX-401-OIL every 180 days, 18.0 days. Check: crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences); production would not release the asset for the PM window; the PM needs access, lockout or parts that were not planned ahead; the PM interval or task content no longer fits how the asset runs.
+8. CV-203, CM002 Emergency work rising after missed PMs: 3 emergency work orders in the 90 days after the PM due 2025-11-24 was missed or late, against 1.1 expected at the asset's own rate before it (1 emergency in 85 days). The first came on 2026-01-02, 39 days after that due date. Check: lubrication, inspection or adjustment skipped long enough for wear to progress; a PM that was deferred and never caught up after a busy period; a change in duty or operating conditions on the asset; a failure mode the PM tasks do not cover.
+9. P-102 COUPLING, CM003 Repeat failure with the same failure code: 3 failures coded COUPLING, each within 30 days of the one before, in 1 chain, from 2025-10-01 to 2025-10-12; median 6 days apart. The repairs closed and the same failure came back. Check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code.
+10. PR-501 SENSOR, CM003 Repeat failure with the same failure code: 3 failures coded SENSOR, each within 30 days of the one before, in 1 chain, from 2026-03-03 to 2026-04-11; median 20 days apart. The repairs closed and the same failure came back. Check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code.
+11. CH-601, CM001 PM compliance below target: 4 of 17 PMs due were not done on time (4 late, 0 missed): PM compliance 76.5% against a target of 80%. Not on time from the PM due 2025-12-25 to the one due 2026-07-23. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-CH-601-CTRL every 90 days, 9.0 days; PM-CH-601-INSP every 30 days, 3.0 days. Check: crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences); production would not release the asset for the PM window; the PM needs access, lockout or parts that were not planned ahead; the PM interval or task content no longer fits how the asset runs.
+12. DC-951, CM001 PM compliance below target: 4 of 13 PMs due were not done on time (2 late, 2 missed): PM compliance 69.2% against a target of 80%. Not on time from the PM due 2025-11-28 to the one due 2026-09-24. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-DC-951-FILT every 30 days, 3.0 days. Check: crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences); production would not release the asset for the PM window; the PM needs access, lockout or parts that were not planned ahead; the PM interval or task content no longer fits how the asset runs.
+13. AC-302, CM002 Emergency work rising after missed PMs: 3 emergency work orders in the 90 days after the PM due 2025-09-17 was missed or late, against 0.0 expected at the asset's own rate before it (0 emergencies in 17 days). The first came on 2025-09-28, 11 days after that due date. Check: lubrication, inspection or adjustment skipped long enough for wear to progress; a PM that was deferred and never caught up after a busy period; a change in duty or operating conditions on the asset; a failure mode the PM tasks do not cover.
+14. AC-302 OVERHEAT, CM003 Repeat failure with the same failure code: 3 failures coded OVERHEAT, each within 30 days of the one before, in 1 chain, from 2025-11-15 to 2025-11-22; median 4 days apart. The repairs closed and the same failure came back. Check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code.
+15. P-103 IMPELLER, CM003 Repeat failure with the same failure code: 3 failures coded IMPELLER, each within 30 days of the one before, in 1 chain, from 2026-05-25 to 2026-06-06; median 6 days apart. The repairs closed and the same failure came back. Check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code.
+16. CP-971, CM001 PM compliance below target: 3 of 7 PMs due were not done on time (3 late, 0 missed): PM compliance 57.1% against a target of 80%. Not on time from the PM due 2026-03-05 to the one due 2026-09-01. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-CP-971-INSP every 60 days, 6.0 days. Check: crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences); production would not release the asset for the PM window; the PM needs access, lockout or parts that were not planned ahead; the PM interval or task content no longer fits how the asset runs.
+17. LT-962, CM001 PM compliance below target: 1 of 4 PMs due were not done on time (0 late, 1 missed): PM compliance 75.0% against a target of 80%. Not on time from the PM due 2026-04-10 to the one due 2026-04-10. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-LT-962-INSP every 90 days, 9.0 days. Check: crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences); production would not release the asset for the PM window; the PM needs access, lockout or parts that were not planned ahead; the PM interval or task content no longer fits how the asset runs.
+18. work_orders.csv, CM011 Closed long after the last labor: 20 work orders closed more than 14 days after the last labor on them: WO-10226, WO-10258, WO-10280, WO-10299, WO-10333, WO-10341, WO-10380, WO-10408 and 12 more; median lag 54 days, longest 70. Check: closeout paperwork waiting on a review or sign-off step; work orders left open in the CMMS after the job was done.
+19. work_orders.csv, CM009 Missing failure code on corrective work: 12 work orders closed as corrective work with no failure code, so they drop out of repeat-failure checks: WO-10039, WO-10165, WO-10405, WO-10474, WO-10497, WO-10625, WO-10637, WO-10746 and 4 more. Check: the failure code is optional at closeout in the CMMS; no code in the list fits the failure that was found.
+20. work_orders.csv, CM010 Zero labor hours on completed corrective work: 5 work orders closed as completed corrective work with no labor hours booked: WO-10056, WO-10290, WO-10350, WO-10435, WO-10840. Check: labor booked to another work order or not booked at all; contractor work recorded without hours.
+21. labor.csv, CM013 Row left out: unreadable value or unknown reference: 5 rows left out: line 546: labor booked to work order 'WO-99017', which is not in the export or was left out; line 633: labor booked to work order 'WO-10482', which is not in the export or was left out; line 634: labor booked to work order 'WO-10482', which is not in the export or was left out; line 649: labor booked to work order 'WO-10508', which is not in the export or was left out; line 1090: hours out of range: '-3.00'. Check: a garbled export line or a manual edit to the file; labor booked to a work order missing from the export.
+22. work_orders.csv, CM012 Closed without a completion date: 4 work orders closed with no completion date; repair time cannot be measured and their closed date stands in for the completion: WO-10622, WO-10794, WO-11007, WO-11054. Check: closed in bulk without a completion date; the completion date cleared by an import or a status change.
+23. work_orders.csv, CM008 Completed before created: 3 work orders completed before they were created: WO-10241, WO-10408, WO-10792. Check: a date typed wrong at entry or a year rolled back; a work order raised after the fact for work already done.
+24. work_orders.csv, CM013 Row left out: unreadable value or unknown reference: 2 rows left out: line 483: not a timestamp: '2026-13-45T08:00-05:00'; line 509: not a timestamp with a UTC offset: 'n/a'. Check: a garbled export line or a manual edit to the file; labor booked to a work order missing from the export.
+
+Assets (MTBF shown from 3 failures, MTTR from 3 timed repairs)
+Asset    Class           Crit  WOs  PM comp.  Failures  MTBF d            MTTR h           Findings
+AC-301   compressor      A     37   90.0%     16        24.5              4.6              0
+AC-302   compressor      B     33   84.2%     12        32.7              3.4              2
+BL-701   boiler          A     86   90.3%     10        39.2              3.8              0
+CH-601   chiller         B     23   76.5%     5         78.4              3.2              1
+CH-602   chiller         B     26   100.0%    8         49.0              5.7              0
+CP-971   charger         C     15   57.1%     7         56.0              5.0              1
+CV-201   conveyor        B     62   82.2%     17        23.1              5.0              0
+CV-202   conveyor        B     64   91.1%     17        23.1              4.6              0
+CV-203   conveyor        A     74   84.4%     27        14.5              3.7              2
+CV-204   conveyor        B     58   86.7%     11        35.6              4.8              0
+CV-205   conveyor        C     58   80.0%     11        35.6              5.0              0
+DC-951   dust collector  B     19   69.2%     6         65.3              3.9              1
+FN-901   fan             C     15   100.0%    8         49.0              4.3              0
+FN-902   fan             C     12   100.0%    6         65.3              5.0              0
+FN-903   fan             C     13   100.0%    6         65.3              2.8              0
+LT-961   lighting        C     11   100.0%    6         65.3              4.9              0
+LT-962   lighting        C     13   75.0%     9         43.6              5.1              1
+MCC-802  mcc             B     21   90.0%     8         49.0              3.4              0
+MCC-803  mcc             B     15   90.9%     2         too few failures  too few repairs  0
+MX-401   mixer           A     25   73.3%     9         43.6              4.4              1
+MX-402   mixer           A     28   80.0%     12        32.7              4.2              0
+MX-403   mixer           B     25   80.0%     10        39.2              5.0              0
+P-101    pump            A     54   88.9%     8         49.0              4.2              0
+P-102    pump            A     66   88.9%     19        20.6              5.3              1
+P-103    pump            B     61   89.1%     14        28.0              3.8              1
+P-104    pump            A     64   86.7%     17        23.1              3.3              2
+P-105    pump            B     55   91.1%     9         43.6              4.6              0
+P-106    pump            C     56   90.9%     9         43.6              4.6              0
+PR-501   press           A     48   80.0%     18        21.8              4.7              1
+PR-502   press           A     47   86.7%     16        24.5              4.3              0
+PR-503   press           B     45   100.0%    14        28.0              4.1              0
+SG-801   switchgear      A     11   100.0%    3         130.7             2.5              0
+
+Asset classes (pooled)
+Class           Assets  Failures  MTBF d  MTTR h
+boiler          1       10        39.2    3.8
+charger         1       7         56.0    5.0
+chiller         2       13        60.3    4.7
+compressor      2       28        28.0    4.1
+conveyor        5       83        23.6    4.5
+dust collector  1       6         65.3    3.9
+fan             3       20        58.8    4.1
+lighting        2       15        52.3    5.0
+mcc             2       10        78.4    3.3
+mixer           3       31        37.9    4.6
+press           3       48        24.5    4.4
+pump            6       76        30.9    4.3
+switchgear      1       3         130.7   2.5
+
+Crafts
+Craft  Labor h  Median avail. h/wk  End total crew-wk  End ready crew-wk  Max total crew-wk
+ELEC   1,373.8  48.0                2.7                1.3                6.7
+INST   570.2    48.0                0.6                0.2                1.3
+MECH   3,914.8  144.0               1.2                1.0                2.1
+
+Rules (definitions modeled on common maintenance KPIs)
+Rule   Title                                                Findings
+CM001  PM compliance below target                           5
+CM002  Emergency work rising after missed PMs               3
+CM003  Repeat failure with the same failure code            6
+CM004  Craft backlog above limit                            1
+CM005  Emergency share of labor above limit                 0
+CM006  Schedule compliance below target                     1
+CM007  Work orders open past their priority target          1
+CM008  Completed before created                             1
+CM009  Missing failure code on corrective work              1
+CM010  Zero labor hours on completed corrective work        1
+CM011  Closed long after the last labor                     1
+CM012  Closed without a completion date                     1
+CM013  Row left out: unreadable value or unknown reference  2
+- work_orders.csv line 483, CM013: not a timestamp: '2026-13-45T08:00-05:00'
+- work_orders.csv line 509, CM013: not a timestamp with a UTC offset: 'n/a'
+- labor.csv line 546, CM013: labor booked to work order 'WO-99017', which is not in the export or was left out
+- labor.csv line 633, CM013: labor booked to work order 'WO-10482', which is not in the export or was left out
+- labor.csv line 634, CM013: labor booked to work order 'WO-10482', which is not in the export or was left out
+- labor.csv line 649, CM013: labor booked to work order 'WO-10508', which is not in the export or was left out
+- labor.csv line 1090, CM013: hours out of range: '-3.00'
+
+Formulas
+- PM grace window: max(pm_grace_min_days, interval_days * pm_grace_pct / 100) days after the due date
+- PM compliance: PMs done by their due date plus the grace window / PMs due in the window whose grace window ended inside it
+- Remaining hours: max(estimated hours - labor hours logged so far, 0) for a work order open at the end of the week
+- Backlog, crew-weeks: sum of remaining hours of the craft's open work orders / mean available hours a week over the last capacity_avg_weeks weeks
+- Ready backlog: the same over work orders with a ready date on or before the week's end (planned, parts in hand)
+- MTBF: observed days / failures, with failures the corrective and emergency work orders created in the window and not cancelled; shown only from mtbf_min_failures failures
+- MTTR: mean of (completed - started) in hours over timed repairs, from the UTC offsets; shown only from mttr_min_repairs repairs
+- Emergency share: emergency labor hours / all labor hours
+- Planned and reactive: planned: labor on work orders with a scheduled date that are not emergencies; reactive: all other labor; ratio = planned / reactive
+- Schedule compliance: PM and corrective work orders scheduled in a week and done by the week's end / PM and corrective work orders scheduled in that week
+- Repeat chain: failures on one asset with one failure code, each within repeat_days of the one before
+
+Limits
+- Findings point at patterns in the export, not at people: labor is booked by craft and technicians appear only as ids in the input, never in a report.
+- The export keeps only the last scheduled date of a work order, so a job that was rescheduled is judged against the week it was last scheduled for; schedule compliance can read better than the crew experienced it.
+- Backlog rests on the estimates in the export: a stale or padded estimate moves crew-weeks as much as real work does.
+- MTBF from a handful of failures says little, so it is shown only from mtbf_min_failures failures (too few failures otherwise); one year of data cannot show a slow trend.
+- MTTR is the elapsed time from start to completion, waiting included; it is not wrench time.
+- A failure code left blank drops the failure out of repeat-failure checks (CM009 lists them), and a code chosen loosely can make different problems look like one.
+- Emergency rises after missed PMs (CM002) show timing, not cause: an asset can fail for reasons a PM would not have caught.
+- Rows that cannot be read are left out and listed (CM013); nothing is filled in.
+
+All data is synthetic: Synthetic Manufacturing Plant (fictional) and its assets are invented. This is a review queue for a maintenance manager: each finding lists likely causes to check, not a conclusion about the crew or anyone in it. Metric definitions are modeled on common maintenance KPIs (e.g. SMRP-style definitions); this is not an implementation of any standard and nothing here claims compliance with one. Thresholds are local policy examples, not standards.

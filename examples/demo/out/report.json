@@ -1,0 +1,4732 @@
+{
+  "tool": "cmms-lab",
+  "version": "0.1.0",
+  "note": "All data is synthetic: Synthetic Manufacturing Plant (fictional) and its assets are invented. This is a review queue for a maintenance manager: each finding lists likely causes to check, not a conclusion about the crew or anyone in it. Metric definitions are modeled on common maintenance KPIs (e.g. SMRP-style definitions); this is not an implementation of any standard and nothing here claims compliance with one. Thresholds are local policy examples, not standards.",
+  "organisation": "Synthetic Manufacturing Plant (fictional)",
+  "synthetic": true,
+  "policy": "Example policy (local thresholds, not a standard)",
+  "thresholds": {
+    "pm_grace_pct": 10.0,
+    "pm_grace_min_days": 1.0,
+    "pm_compliance_min_pct": 80.0,
+    "pm_min_due": 4,
+    "emergency_window_days": 90,
+    "emergency_after_min": 3,
+    "emergency_rise_ratio": 2.0,
+    "repeat_days": 30,
+    "repeat_min_failures": 3,
+    "backlog_max_weeks": 4.0,
+    "backlog_min_run": 4,
+    "capacity_avg_weeks": 4,
+    "emergency_share_max_pct": 20.0,
+    "emergency_share_min_hours": 100.0,
+    "schedule_compliance_min_pct": 75.0,
+    "schedule_min_wos": 10,
+    "schedule_min_weeks": 3,
+    "target_days_p1": 2,
+    "target_days_p2": 14,
+    "target_days_p3": 45,
+    "target_days_p4": 120,
+    "close_lag_days": 14,
+    "mtbf_min_failures": 3,
+    "mttr_min_repairs": 3
+  },
+  "story_settings": {
+    "min_events": 3,
+    "dip_pct": 85.0
+  },
+  "method": {
+    "modeled": "Metric definitions are modeled on common maintenance KPIs (e.g. SMRP-style definitions); this is not an implementation of any standard and nothing here claims compliance with one.",
+    "dedup": "Labor hours are never added across findings. A work order can sit in more than one finding (an emergency after a missed PM that is also a repeat failure, say); each finding shows the labor on its own work orders, and the headline counts each work order's labor once, over the union of every finding's work orders. The sum by finding and the overlap removed are shown beside it.",
+    "formulas": {
+      "PM grace window": "max(pm_grace_min_days, interval_days * pm_grace_pct / 100) days after the due date",
+      "PM compliance": "PMs done by their due date plus the grace window / PMs due in the window whose grace window ended inside it",
+      "Remaining hours": "max(estimated hours - labor hours logged so far, 0) for a work order open at the end of the week",
+      "Backlog, crew-weeks": "sum of remaining hours of the craft's open work orders / mean available hours a week over the last capacity_avg_weeks weeks",
+      "Ready backlog": "the same over work orders with a ready date on or before the week's end (planned, parts in hand)",
+      "MTBF": "observed days / failures, with failures the corrective and emergency work orders created in the window and not cancelled; shown only from mtbf_min_failures failures",
+      "MTTR": "mean of (completed - started) in hours over timed repairs, from the UTC offsets; shown only from mttr_min_repairs repairs",
+      "Emergency share": "emergency labor hours / all labor hours",
+      "Planned and reactive": "planned: labor on work orders with a scheduled date that are not emergencies; reactive: all other labor; ratio = planned / reactive",
+      "Schedule compliance": "PM and corrective work orders scheduled in a week and done by the week's end / PM and corrective work orders scheduled in that week",
+      "Repeat chain": "failures on one asset with one failure code, each within repeat_days of the one before"
+    },
+    "definitions": {
+      "Work order": "one row of work_orders.csv: PM, corrective (CM), emergency or project",
+      "Failure": "a corrective or emergency work order created in the window and not cancelled",
+      "Done": "a work order's completion date; a closed work order without one counts on its closed date (and CM012 lists it); a cancelled one was not done",
+      "PM due": "a due date from pm_schedule.csv (first_due plus whole intervals) inside the window, matched to its PM work order by task and due date; no work order means missed",
+      "On time, late, missed": "done by the due date plus the grace window; done after it; not done at all",
+      "Open": "created by the end of the day and not yet completed, closed or cancelled",
+      "Crew-week": "one week of a craft's available hours for work orders, from crew.csv",
+      "Ready": "a work order with a ready date: planned, with parts and access arranged",
+      "Planned work": "a work order with a scheduled date that is not an emergency",
+      "Reactive work": "emergencies and work done without a scheduled date (break-in work)",
+      "Week": "Monday to Sunday by the local date written in the export",
+      "Labor counted once": "a finding's labor hours are those of its work orders; the headline sums each work order once over all findings",
+      "Story": "a finding the story finder explains with the rest of the export; it needs at least story.min_events events"
+    },
+    "limits": [
+      "Findings point at patterns in the export, not at people: labor is booked by craft and technicians appear only as ids in the input, never in a report.",
+      "The export keeps only the last scheduled date of a work order, so a job that was rescheduled is judged against the week it was last scheduled for; schedule compliance can read better than the crew experienced it.",
+      "Backlog rests on the estimates in the export: a stale or padded estimate moves crew-weeks as much as real work does.",
+      "MTBF from a handful of failures says little, so it is shown only from mtbf_min_failures failures (too few failures otherwise); one year of data cannot show a slow trend.",
+      "MTTR is the elapsed time from start to completion, waiting included; it is not wrench time.",
+      "A failure code left blank drops the failure out of repeat-failure checks (CM009 lists them), and a code chosen loosely can make different problems look like one.",
+      "Emergency rises after missed PMs (CM002) show timing, not cause: an asset can fail for reasons a PM would not have caught.",
+      "Rows that cannot be read are left out and listed (CM013); nothing is filled in."
+    ]
+  },
+  "totals": {
+    "start": "2025-09-01",
+    "end": "2026-09-27",
+    "days": 392,
+    "weeks": 56,
+    "assets": 32,
+    "tasks": 74,
+    "crafts": 3,
+    "rows_read": 2876,
+    "rows_left_out": 7,
+    "work_orders": 1240,
+    "by_type": {
+      "PM": 878,
+      "CM": 284,
+      "EMERGENCY": 66,
+      "PROJECT": 12
+    },
+    "open_at_end": 39,
+    "labor_rows": 1629,
+    "labor_hours": 5858.75,
+    "labor_by_type": {
+      "PM": 2704.25,
+      "CM": 2375.5,
+      "EMERGENCY": 242.25,
+      "PROJECT": 536.75
+    },
+    "emergency_pct": 4.135,
+    "planned_pct": 91.385,
+    "reactive_pct": 8.615,
+    "planned_to_reactive": 10.607,
+    "pm_due": 850,
+    "pm_on_time": 741,
+    "pm_late": 51,
+    "pm_missed": 58,
+    "pm_compliance_pct": 87.176,
+    "scheduled": 1102,
+    "scheduled_done": 977,
+    "schedule_compliance_pct": 88.657,
+    "end_total_weeks": {
+      "ELEC": 2.654,
+      "INST": 0.592,
+      "MECH": 1.17
+    },
+    "end_ready_weeks": {
+      "ELEC": 1.261,
+      "INST": 0.241,
+      "MECH": 1.05
+    },
+    "end_total_hours": {
+      "ELEC": 121.0,
+      "INST": 27.0,
+      "MECH": 146.0
+    },
+    "failures": 350,
+    "assets_with_mtbf": 31,
+    "review_findings": 17,
+    "data_findings": 7,
+    "assets_with_findings": 11,
+    "rule_counts": {
+      "CM001": 5,
+      "CM002": 3,
+      "CM003": 6,
+      "CM004": 1,
+      "CM005": 0,
+      "CM006": 1,
+      "CM007": 1,
+      "CM008": 1,
+      "CM009": 1,
+      "CM010": 1,
+      "CM011": 1,
+      "CM012": 1,
+      "CM013": 2
+    },
+    "hours_sum": 709.25,
+    "hours": 623.75,
+    "hours_overlap": 85.5,
+    "wos_in_findings": 116,
+    "wos_shared": 15
+  },
+  "rules": {
+    "CM001": {
+      "severity": "review",
+      "title": "PM compliance below target",
+      "count": 5
+    },
+    "CM002": {
+      "severity": "review",
+      "title": "Emergency work rising after missed PMs",
+      "count": 3
+    },
+    "CM003": {
+      "severity": "review",
+      "title": "Repeat failure with the same failure code",
+      "count": 6
+    },
+    "CM004": {
+      "severity": "review",
+      "title": "Craft backlog above limit",
+      "count": 1
+    },
+    "CM005": {
+      "severity": "review",
+      "title": "Emergency share of labor above limit",
+      "count": 0
+    },
+    "CM006": {
+      "severity": "review",
+      "title": "Schedule compliance below target",
+      "count": 1
+    },
+    "CM007": {
+      "severity": "review",
+      "title": "Work orders open past their priority target",
+      "count": 1
+    },
+    "CM008": {
+      "severity": "data",
+      "title": "Completed before created",
+      "count": 1
+    },
+    "CM009": {
+      "severity": "data",
+      "title": "Missing failure code on corrective work",
+      "count": 1
+    },
+    "CM010": {
+      "severity": "data",
+      "title": "Zero labor hours on completed corrective work",
+      "count": 1
+    },
+    "CM011": {
+      "severity": "data",
+      "title": "Closed long after the last labor",
+      "count": 1
+    },
+    "CM012": {
+      "severity": "data",
+      "title": "Closed without a completion date",
+      "count": 1
+    },
+    "CM013": {
+      "severity": "data",
+      "title": "Row left out: unreadable value or unknown reference",
+      "count": 2
+    }
+  },
+  "assets": [
+    {
+      "asset": "AC-301",
+      "class": "compressor",
+      "criticality": "A",
+      "area": "Utilities",
+      "failures": 16,
+      "emergencies": 3,
+      "observed_days": 392,
+      "mtbf_days": 24.5,
+      "repairs": 15,
+      "mttr_hours": 4.563,
+      "description": "Air compressor 1",
+      "wos": 37,
+      "by_type": {
+        "PM": 21,
+        "CM": 13,
+        "EMERGENCY": 3,
+        "PROJECT": 0
+      },
+      "labor_hours": 212.5,
+      "pm_due": 20,
+      "pm_compliance_pct": 90.0,
+      "findings": 0
+    },
+    {
+      "asset": "AC-302",
+      "class": "compressor",
+      "criticality": "B",
+      "area": "Utilities",
+      "failures": 12,
+      "emergencies": 7,
+      "observed_days": 392,
+      "mtbf_days": 32.667,
+      "repairs": 12,
+      "mttr_hours": 3.433,
+      "description": "Air compressor 2",
+      "wos": 33,
+      "by_type": {
+        "PM": 20,
+        "CM": 5,
+        "EMERGENCY": 7,
+        "PROJECT": 1
+      },
+      "labor_hours": 186.0,
+      "pm_due": 19,
+      "pm_compliance_pct": 84.211,
+      "findings": 2
+    },
+    {
+      "asset": "BL-701",
+      "class": "boiler",
+      "criticality": "A",
+      "area": "Utilities",
+      "failures": 10,
+      "emergencies": 3,
+      "observed_days": 392,
+      "mtbf_days": 39.2,
+      "repairs": 10,
+      "mttr_hours": 3.845,
+      "description": "Steam boiler",
+      "wos": 86,
+      "by_type": {
+        "PM": 75,
+        "CM": 7,
+        "EMERGENCY": 3,
+        "PROJECT": 1
+      },
+      "labor_hours": 342.25,
+      "pm_due": 72,
+      "pm_compliance_pct": 90.278,
+      "findings": 0
+    },
+    {
+      "asset": "CH-601",
+      "class": "chiller",
+      "criticality": "B",
+      "area": "Utilities",
+      "failures": 5,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 78.4,
+      "repairs": 5,
+      "mttr_hours": 3.187,
+      "description": "Process chiller 1",
+      "wos": 23,
+      "by_type": {
+        "PM": 18,
+        "CM": 4,
+        "EMERGENCY": 1,
+        "PROJECT": 0
+      },
+      "labor_hours": 101.5,
+      "pm_due": 17,
+      "pm_compliance_pct": 76.471,
+      "findings": 1
+    },
+    {
+      "asset": "CH-602",
+      "class": "chiller",
+      "criticality": "B",
+      "area": "Utilities",
+      "failures": 8,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 49.0,
+      "repairs": 8,
+      "mttr_hours": 5.681,
+      "description": "Process chiller 2",
+      "wos": 26,
+      "by_type": {
+        "PM": 18,
+        "CM": 7,
+        "EMERGENCY": 1,
+        "PROJECT": 0
+      },
+      "labor_hours": 152.5,
+      "pm_due": 18,
+      "pm_compliance_pct": 100.0,
+      "findings": 0
+    },
+    {
+      "asset": "CP-971",
+      "class": "charger",
+      "criticality": "C",
+      "area": "Warehouse",
+      "failures": 7,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 56.0,
+      "repairs": 7,
+      "mttr_hours": 4.96,
+      "description": "Battery charger bank",
+      "wos": 15,
+      "by_type": {
+        "PM": 7,
+        "CM": 6,
+        "EMERGENCY": 1,
+        "PROJECT": 1
+      },
+      "labor_hours": 96.25,
+      "pm_due": 7,
+      "pm_compliance_pct": 57.143,
+      "findings": 1
+    },
+    {
+      "asset": "CV-201",
+      "class": "conveyor",
+      "criticality": "B",
+      "area": "Packaging",
+      "failures": 17,
+      "emergencies": 2,
+      "observed_days": 392,
+      "mtbf_days": 23.059,
+      "repairs": 15,
+      "mttr_hours": 4.976,
+      "description": "Infeed conveyor",
+      "wos": 62,
+      "by_type": {
+        "PM": 45,
+        "CM": 15,
+        "EMERGENCY": 2,
+        "PROJECT": 0
+      },
+      "labor_hours": 282.75,
+      "pm_due": 45,
+      "pm_compliance_pct": 82.222,
+      "findings": 0
+    },
+    {
+      "asset": "CV-202",
+      "class": "conveyor",
+      "criticality": "B",
+      "area": "Packaging",
+      "failures": 17,
+      "emergencies": 2,
+      "observed_days": 392,
+      "mtbf_days": 23.059,
+      "repairs": 14,
+      "mttr_hours": 4.595,
+      "description": "Transfer conveyor",
+      "wos": 64,
+      "by_type": {
+        "PM": 47,
+        "CM": 15,
+        "EMERGENCY": 2,
+        "PROJECT": 0
+      },
+      "labor_hours": 238.75,
+      "pm_due": 45,
+      "pm_compliance_pct": 91.111,
+      "findings": 0
+    },
+    {
+      "asset": "CV-203",
+      "class": "conveyor",
+      "criticality": "A",
+      "area": "Packaging",
+      "failures": 27,
+      "emergencies": 9,
+      "observed_days": 392,
+      "mtbf_days": 14.519,
+      "repairs": 26,
+      "mttr_hours": 3.699,
+      "description": "Case conveyor",
+      "wos": 74,
+      "by_type": {
+        "PM": 46,
+        "CM": 18,
+        "EMERGENCY": 9,
+        "PROJECT": 1
+      },
+      "labor_hours": 315.25,
+      "pm_due": 45,
+      "pm_compliance_pct": 84.444,
+      "findings": 2
+    },
+    {
+      "asset": "CV-204",
+      "class": "conveyor",
+      "criticality": "B",
+      "area": "Packaging",
+      "failures": 11,
+      "emergencies": 3,
+      "observed_days": 392,
+      "mtbf_days": 35.636,
+      "repairs": 11,
+      "mttr_hours": 4.836,
+      "description": "Palletizer conveyor",
+      "wos": 58,
+      "by_type": {
+        "PM": 46,
+        "CM": 8,
+        "EMERGENCY": 3,
+        "PROJECT": 1
+      },
+      "labor_hours": 303.25,
+      "pm_due": 45,
+      "pm_compliance_pct": 86.667,
+      "findings": 0
+    },
+    {
+      "asset": "CV-205",
+      "class": "conveyor",
+      "criticality": "C",
+      "area": "Warehouse",
+      "failures": 11,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 35.636,
+      "repairs": 11,
+      "mttr_hours": 4.982,
+      "description": "Return conveyor",
+      "wos": 58,
+      "by_type": {
+        "PM": 47,
+        "CM": 10,
+        "EMERGENCY": 1,
+        "PROJECT": 0
+      },
+      "labor_hours": 222.25,
+      "pm_due": 45,
+      "pm_compliance_pct": 80.0,
+      "findings": 0
+    },
+    {
+      "asset": "DC-951",
+      "class": "dust collector",
+      "criticality": "B",
+      "area": "Mixing",
+      "failures": 6,
+      "emergencies": 0,
+      "observed_days": 392,
+      "mtbf_days": 65.333,
+      "repairs": 6,
+      "mttr_hours": 3.933,
+      "description": "Dust collector",
+      "wos": 19,
+      "by_type": {
+        "PM": 13,
+        "CM": 6,
+        "EMERGENCY": 0,
+        "PROJECT": 0
+      },
+      "labor_hours": 73.25,
+      "pm_due": 13,
+      "pm_compliance_pct": 69.231,
+      "findings": 1
+    },
+    {
+      "asset": "FN-901",
+      "class": "fan",
+      "criticality": "C",
+      "area": "Press shop",
+      "failures": 8,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 49.0,
+      "repairs": 8,
+      "mttr_hours": 4.3,
+      "description": "Exhaust fan 1",
+      "wos": 15,
+      "by_type": {
+        "PM": 7,
+        "CM": 7,
+        "EMERGENCY": 1,
+        "PROJECT": 0
+      },
+      "labor_hours": 75.0,
+      "pm_due": 7,
+      "pm_compliance_pct": 100.0,
+      "findings": 0
+    },
+    {
+      "asset": "FN-902",
+      "class": "fan",
+      "criticality": "C",
+      "area": "Press shop",
+      "failures": 6,
+      "emergencies": 2,
+      "observed_days": 392,
+      "mtbf_days": 65.333,
+      "repairs": 6,
+      "mttr_hours": 4.997,
+      "description": "Exhaust fan 2",
+      "wos": 12,
+      "by_type": {
+        "PM": 6,
+        "CM": 4,
+        "EMERGENCY": 2,
+        "PROJECT": 0
+      },
+      "labor_hours": 73.0,
+      "pm_due": 6,
+      "pm_compliance_pct": 100.0,
+      "findings": 0
+    },
+    {
+      "asset": "FN-903",
+      "class": "fan",
+      "criticality": "C",
+      "area": "Warehouse",
+      "failures": 6,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 65.333,
+      "repairs": 5,
+      "mttr_hours": 2.773,
+      "description": "Warehouse fan",
+      "wos": 13,
+      "by_type": {
+        "PM": 7,
+        "CM": 5,
+        "EMERGENCY": 1,
+        "PROJECT": 0
+      },
+      "labor_hours": 40.75,
+      "pm_due": 7,
+      "pm_compliance_pct": 100.0,
+      "findings": 0
+    },
+    {
+      "asset": "LT-961",
+      "class": "lighting",
+      "criticality": "C",
+      "area": "Packaging",
+      "failures": 6,
+      "emergencies": 0,
+      "observed_days": 392,
+      "mtbf_days": 65.333,
+      "repairs": 6,
+      "mttr_hours": 4.897,
+      "description": "Lighting panel, plant floor",
+      "wos": 11,
+      "by_type": {
+        "PM": 4,
+        "CM": 6,
+        "EMERGENCY": 0,
+        "PROJECT": 1
+      },
+      "labor_hours": 117.0,
+      "pm_due": 4,
+      "pm_compliance_pct": 100.0,
+      "findings": 0
+    },
+    {
+      "asset": "LT-962",
+      "class": "lighting",
+      "criticality": "C",
+      "area": "Warehouse",
+      "failures": 9,
+      "emergencies": 0,
+      "observed_days": 392,
+      "mtbf_days": 43.556,
+      "repairs": 8,
+      "mttr_hours": 5.123,
+      "description": "Lighting panel, warehouse",
+      "wos": 13,
+      "by_type": {
+        "PM": 4,
+        "CM": 9,
+        "EMERGENCY": 0,
+        "PROJECT": 0
+      },
+      "labor_hours": 65.75,
+      "pm_due": 4,
+      "pm_compliance_pct": 75.0,
+      "findings": 1
+    },
+    {
+      "asset": "MCC-802",
+      "class": "mcc",
+      "criticality": "B",
+      "area": "Mixing",
+      "failures": 8,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 49.0,
+      "repairs": 8,
+      "mttr_hours": 3.356,
+      "description": "Motor control centre, mixing",
+      "wos": 21,
+      "by_type": {
+        "PM": 12,
+        "CM": 7,
+        "EMERGENCY": 1,
+        "PROJECT": 1
+      },
+      "labor_hours": 162.0,
+      "pm_due": 10,
+      "pm_compliance_pct": 90.0,
+      "findings": 0
+    },
+    {
+      "asset": "MCC-803",
+      "class": "mcc",
+      "criticality": "B",
+      "area": "Packaging",
+      "failures": 2,
+      "emergencies": 0,
+      "observed_days": 392,
+      "mtbf_days": null,
+      "repairs": 1,
+      "mttr_hours": null,
+      "description": "Motor control centre, packaging",
+      "wos": 15,
+      "by_type": {
+        "PM": 12,
+        "CM": 2,
+        "EMERGENCY": 0,
+        "PROJECT": 1
+      },
+      "labor_hours": 135.5,
+      "pm_due": 11,
+      "pm_compliance_pct": 90.909,
+      "findings": 0
+    },
+    {
+      "asset": "MX-401",
+      "class": "mixer",
+      "criticality": "A",
+      "area": "Mixing",
+      "failures": 9,
+      "emergencies": 2,
+      "observed_days": 392,
+      "mtbf_days": 43.556,
+      "repairs": 8,
+      "mttr_hours": 4.408,
+      "description": "Batch mixer 1",
+      "wos": 25,
+      "by_type": {
+        "PM": 16,
+        "CM": 7,
+        "EMERGENCY": 2,
+        "PROJECT": 0
+      },
+      "labor_hours": 134.75,
+      "pm_due": 15,
+      "pm_compliance_pct": 73.333,
+      "findings": 1
+    },
+    {
+      "asset": "MX-402",
+      "class": "mixer",
+      "criticality": "A",
+      "area": "Mixing",
+      "failures": 12,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 32.667,
+      "repairs": 11,
+      "mttr_hours": 4.241,
+      "description": "Batch mixer 2",
+      "wos": 28,
+      "by_type": {
+        "PM": 15,
+        "CM": 11,
+        "EMERGENCY": 1,
+        "PROJECT": 1
+      },
+      "labor_hours": 184.25,
+      "pm_due": 15,
+      "pm_compliance_pct": 80.0,
+      "findings": 0
+    },
+    {
+      "asset": "MX-403",
+      "class": "mixer",
+      "criticality": "B",
+      "area": "Mixing",
+      "failures": 10,
+      "emergencies": 0,
+      "observed_days": 392,
+      "mtbf_days": 39.2,
+      "repairs": 10,
+      "mttr_hours": 5.032,
+      "description": "Premix tank agitator",
+      "wos": 25,
+      "by_type": {
+        "PM": 15,
+        "CM": 10,
+        "EMERGENCY": 0,
+        "PROJECT": 0
+      },
+      "labor_hours": 172.0,
+      "pm_due": 15,
+      "pm_compliance_pct": 80.0,
+      "findings": 0
+    },
+    {
+      "asset": "P-101",
+      "class": "pump",
+      "criticality": "A",
+      "area": "Utilities",
+      "failures": 8,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 49.0,
+      "repairs": 8,
+      "mttr_hours": 4.227,
+      "description": "Process water pump 1",
+      "wos": 54,
+      "by_type": {
+        "PM": 46,
+        "CM": 7,
+        "EMERGENCY": 1,
+        "PROJECT": 0
+      },
+      "labor_hours": 189.25,
+      "pm_due": 45,
+      "pm_compliance_pct": 88.889,
+      "findings": 0
+    },
+    {
+      "asset": "P-102",
+      "class": "pump",
+      "criticality": "A",
+      "area": "Utilities",
+      "failures": 19,
+      "emergencies": 5,
+      "observed_days": 392,
+      "mtbf_days": 20.632,
+      "repairs": 19,
+      "mttr_hours": 5.26,
+      "description": "Process water pump 2",
+      "wos": 66,
+      "by_type": {
+        "PM": 47,
+        "CM": 14,
+        "EMERGENCY": 5,
+        "PROJECT": 0
+      },
+      "labor_hours": 312.25,
+      "pm_due": 45,
+      "pm_compliance_pct": 88.889,
+      "findings": 1
+    },
+    {
+      "asset": "P-103",
+      "class": "pump",
+      "criticality": "B",
+      "area": "Mixing",
+      "failures": 14,
+      "emergencies": 3,
+      "observed_days": 392,
+      "mtbf_days": 28.0,
+      "repairs": 12,
+      "mttr_hours": 3.761,
+      "description": "Slurry transfer pump",
+      "wos": 61,
+      "by_type": {
+        "PM": 47,
+        "CM": 11,
+        "EMERGENCY": 3,
+        "PROJECT": 0
+      },
+      "labor_hours": 198.5,
+      "pm_due": 46,
+      "pm_compliance_pct": 89.13,
+      "findings": 1
+    },
+    {
+      "asset": "P-104",
+      "class": "pump",
+      "criticality": "A",
+      "area": "Mixing",
+      "failures": 17,
+      "emergencies": 7,
+      "observed_days": 392,
+      "mtbf_days": 23.059,
+      "repairs": 17,
+      "mttr_hours": 3.303,
+      "description": "Batch feed pump",
+      "wos": 64,
+      "by_type": {
+        "PM": 47,
+        "CM": 10,
+        "EMERGENCY": 7,
+        "PROJECT": 0
+      },
+      "labor_hours": 208.0,
+      "pm_due": 45,
+      "pm_compliance_pct": 86.667,
+      "findings": 2
+    },
+    {
+      "asset": "P-105",
+      "class": "pump",
+      "criticality": "B",
+      "area": "Utilities",
+      "failures": 9,
+      "emergencies": 1,
+      "observed_days": 392,
+      "mtbf_days": 43.556,
+      "repairs": 8,
+      "mttr_hours": 4.565,
+      "description": "Cooling water pump",
+      "wos": 55,
+      "by_type": {
+        "PM": 46,
+        "CM": 8,
+        "EMERGENCY": 1,
+        "PROJECT": 0
+      },
+      "labor_hours": 192.25,
+      "pm_due": 45,
+      "pm_compliance_pct": 91.111,
+      "findings": 0
+    },
+    {
+      "asset": "P-106",
+      "class": "pump",
+      "criticality": "C",
+      "area": "Warehouse",
+      "failures": 9,
+      "emergencies": 3,
+      "observed_days": 392,
+      "mtbf_days": 43.556,
+      "repairs": 9,
+      "mttr_hours": 4.583,
+      "description": "Sump pump",
+      "wos": 56,
+      "by_type": {
+        "PM": 47,
+        "CM": 6,
+        "EMERGENCY": 3,
+        "PROJECT": 0
+      },
+      "labor_hours": 179.0,
+      "pm_due": 44,
+      "pm_compliance_pct": 90.909,
+      "findings": 0
+    },
+    {
+      "asset": "PR-501",
+      "class": "press",
+      "criticality": "A",
+      "area": "Press shop",
+      "failures": 18,
+      "emergencies": 0,
+      "observed_days": 392,
+      "mtbf_days": 21.778,
+      "repairs": 17,
+      "mttr_hours": 4.739,
+      "description": "Forming press 1",
+      "wos": 48,
+      "by_type": {
+        "PM": 30,
+        "CM": 18,
+        "EMERGENCY": 0,
+        "PROJECT": 0
+      },
+      "labor_hours": 253.0,
+      "pm_due": 30,
+      "pm_compliance_pct": 80.0,
+      "findings": 1
+    },
+    {
+      "asset": "PR-502",
+      "class": "press",
+      "criticality": "A",
+      "area": "Press shop",
+      "failures": 16,
+      "emergencies": 3,
+      "observed_days": 392,
+      "mtbf_days": 24.5,
+      "repairs": 12,
+      "mttr_hours": 4.293,
+      "description": "Forming press 2",
+      "wos": 47,
+      "by_type": {
+        "PM": 31,
+        "CM": 13,
+        "EMERGENCY": 3,
+        "PROJECT": 0
+      },
+      "labor_hours": 224.75,
+      "pm_due": 30,
+      "pm_compliance_pct": 86.667,
+      "findings": 0
+    },
+    {
+      "asset": "PR-503",
+      "class": "press",
+      "criticality": "B",
+      "area": "Press shop",
+      "failures": 14,
+      "emergencies": 2,
+      "observed_days": 392,
+      "mtbf_days": 28.0,
+      "repairs": 14,
+      "mttr_hours": 4.104,
+      "description": "Trim press",
+      "wos": 45,
+      "by_type": {
+        "PM": 30,
+        "CM": 12,
+        "EMERGENCY": 2,
+        "PROJECT": 1
+      },
+      "labor_hours": 239.5,
+      "pm_due": 29,
+      "pm_compliance_pct": 100.0,
+      "findings": 0
+    },
+    {
+      "asset": "SG-801",
+      "class": "switchgear",
+      "criticality": "A",
+      "area": "Utilities",
+      "failures": 3,
+      "emergencies": 0,
+      "observed_days": 392,
+      "mtbf_days": 130.667,
+      "repairs": 3,
+      "mttr_hours": 2.533,
+      "description": "Main switchgear",
+      "wos": 11,
+      "by_type": {
+        "PM": 6,
+        "CM": 3,
+        "EMERGENCY": 0,
+        "PROJECT": 2
+      },
+      "labor_hours": 175.75,
+      "pm_due": 6,
+      "pm_compliance_pct": 100.0,
+      "findings": 0
+    }
+  ],
+  "classes": [
+    {
+      "class": "boiler",
+      "assets": 1,
+      "failures": 10,
+      "observed_days": 392,
+      "mtbf_days": 39.2,
+      "repairs": 10,
+      "mttr_hours": 3.845
+    },
+    {
+      "class": "charger",
+      "assets": 1,
+      "failures": 7,
+      "observed_days": 392,
+      "mtbf_days": 56.0,
+      "repairs": 7,
+      "mttr_hours": 4.96
+    },
+    {
+      "class": "chiller",
+      "assets": 2,
+      "failures": 13,
+      "observed_days": 784,
+      "mtbf_days": 60.308,
+      "repairs": 13,
+      "mttr_hours": 4.722
+    },
+    {
+      "class": "compressor",
+      "assets": 2,
+      "failures": 28,
+      "observed_days": 784,
+      "mtbf_days": 28.0,
+      "repairs": 27,
+      "mttr_hours": 4.061
+    },
+    {
+      "class": "conveyor",
+      "assets": 5,
+      "failures": 83,
+      "observed_days": 1960,
+      "mtbf_days": 23.614,
+      "repairs": 77,
+      "mttr_hours": 4.456
+    },
+    {
+      "class": "dust collector",
+      "assets": 1,
+      "failures": 6,
+      "observed_days": 392,
+      "mtbf_days": 65.333,
+      "repairs": 6,
+      "mttr_hours": 3.933
+    },
+    {
+      "class": "fan",
+      "assets": 3,
+      "failures": 20,
+      "observed_days": 1176,
+      "mtbf_days": 58.8,
+      "repairs": 19,
+      "mttr_hours": 4.118
+    },
+    {
+      "class": "lighting",
+      "assets": 2,
+      "failures": 15,
+      "observed_days": 784,
+      "mtbf_days": 52.267,
+      "repairs": 14,
+      "mttr_hours": 5.026
+    },
+    {
+      "class": "mcc",
+      "assets": 2,
+      "failures": 10,
+      "observed_days": 784,
+      "mtbf_days": 78.4,
+      "repairs": 9,
+      "mttr_hours": 3.344
+    },
+    {
+      "class": "mixer",
+      "assets": 3,
+      "failures": 31,
+      "observed_days": 1176,
+      "mtbf_days": 37.935,
+      "repairs": 29,
+      "mttr_hours": 4.56
+    },
+    {
+      "class": "press",
+      "assets": 3,
+      "failures": 48,
+      "observed_days": 1176,
+      "mtbf_days": 24.5,
+      "repairs": 43,
+      "mttr_hours": 4.408
+    },
+    {
+      "class": "pump",
+      "assets": 6,
+      "failures": 76,
+      "observed_days": 2352,
+      "mtbf_days": 30.947,
+      "repairs": 73,
+      "mttr_hours": 4.285
+    },
+    {
+      "class": "switchgear",
+      "assets": 1,
+      "failures": 3,
+      "observed_days": 392,
+      "mtbf_days": 130.667,
+      "repairs": 3,
+      "mttr_hours": 2.533
+    }
+  ],
+  "crafts": [
+    {
+      "craft": "ELEC",
+      "labor_hours": 1373.75,
+      "capacity_hours": 3254.4,
+      "median_capacity": 48.0,
+      "first_half_capacity": 64.114,
+      "second_half_capacity": 52.114,
+      "end_total_weeks": 2.654,
+      "end_ready_weeks": 1.261,
+      "end_pm_weeks": 0.241,
+      "end_total_hours": 121.0,
+      "end_ready_hours": 57.5,
+      "end_open": 13,
+      "max_total_weeks": 6.743,
+      "mean_total_weeks": 2.185
+    },
+    {
+      "craft": "INST",
+      "labor_hours": 570.25,
+      "capacity_hours": 2481.6,
+      "median_capacity": 48.0,
+      "first_half_capacity": 43.371,
+      "second_half_capacity": 45.257,
+      "end_total_weeks": 0.592,
+      "end_ready_weeks": 0.241,
+      "end_pm_weeks": 0.241,
+      "end_total_hours": 27.0,
+      "end_ready_hours": 11.0,
+      "end_open": 4,
+      "max_total_weeks": 1.333,
+      "mean_total_weeks": 0.63
+    },
+    {
+      "craft": "MECH",
+      "labor_hours": 3914.75,
+      "capacity_hours": 7017.6,
+      "median_capacity": 144.0,
+      "first_half_capacity": 120.0,
+      "second_half_capacity": 130.629,
+      "end_total_weeks": 1.17,
+      "end_ready_weeks": 1.05,
+      "end_pm_weeks": 0.457,
+      "end_total_hours": 146.0,
+      "end_ready_hours": 131.0,
+      "end_open": 22,
+      "max_total_weeks": 2.077,
+      "mean_total_weeks": 1.32
+    }
+  ],
+  "backlog": {
+    "ELEC": [
+      {
+        "week": "2025-09-01",
+        "open": 3,
+        "total_hours": 11.5,
+        "ready_hours": 11.5,
+        "pm_hours": 7.0,
+        "capacity": 57.6,
+        "mean_capacity": 57.6,
+        "total_weeks": 0.2,
+        "ready_weeks": 0.2,
+        "pm_weeks": 0.122
+      },
+      {
+        "week": "2025-09-08",
+        "open": 6,
+        "total_hours": 30.0,
+        "ready_hours": 11.0,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 52.8,
+        "total_weeks": 0.568,
+        "ready_weeks": 0.208,
+        "pm_weeks": 0.208
+      },
+      {
+        "week": "2025-09-15",
+        "open": 5,
+        "total_hours": 29.0,
+        "ready_hours": 10.0,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 59.2,
+        "total_weeks": 0.49,
+        "ready_weeks": 0.169,
+        "pm_weeks": 0.068
+      },
+      {
+        "week": "2025-09-22",
+        "open": 9,
+        "total_hours": 60.0,
+        "ready_hours": 14.5,
+        "pm_hours": 11.0,
+        "capacity": 72.0,
+        "mean_capacity": 62.4,
+        "total_weeks": 0.962,
+        "ready_weeks": 0.232,
+        "pm_weeks": 0.176
+      },
+      {
+        "week": "2025-09-29",
+        "open": 8,
+        "total_hours": 77.0,
+        "ready_hours": 13.0,
+        "pm_hours": 7.0,
+        "capacity": 48.0,
+        "mean_capacity": 60.0,
+        "total_weeks": 1.283,
+        "ready_weeks": 0.217,
+        "pm_weeks": 0.117
+      },
+      {
+        "week": "2025-10-06",
+        "open": 6,
+        "total_hours": 70.0,
+        "ready_hours": 32.0,
+        "pm_hours": 0.0,
+        "capacity": 72.0,
+        "mean_capacity": 66.0,
+        "total_weeks": 1.061,
+        "ready_weeks": 0.485,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2025-10-13",
+        "open": 6,
+        "total_hours": 59.0,
+        "ready_hours": 32.5,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 66.0,
+        "total_weeks": 0.894,
+        "ready_weeks": 0.492,
+        "pm_weeks": 0.061
+      },
+      {
+        "week": "2025-10-20",
+        "open": 4,
+        "total_hours": 56.5,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 72.0,
+        "mean_capacity": 66.0,
+        "total_weeks": 0.856,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2025-10-27",
+        "open": 8,
+        "total_hours": 69.5,
+        "ready_hours": 41.0,
+        "pm_hours": 11.0,
+        "capacity": 72.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 0.965,
+        "ready_weeks": 0.569,
+        "pm_weeks": 0.153
+      },
+      {
+        "week": "2025-11-03",
+        "open": 8,
+        "total_hours": 54.0,
+        "ready_hours": 39.0,
+        "pm_hours": 8.0,
+        "capacity": 48.0,
+        "mean_capacity": 66.0,
+        "total_weeks": 0.818,
+        "ready_weeks": 0.591,
+        "pm_weeks": 0.121
+      },
+      {
+        "week": "2025-11-10",
+        "open": 8,
+        "total_hours": 40.0,
+        "ready_hours": 6.5,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 66.0,
+        "total_weeks": 0.606,
+        "ready_weeks": 0.098,
+        "pm_weeks": 0.061
+      },
+      {
+        "week": "2025-11-17",
+        "open": 9,
+        "total_hours": 76.5,
+        "ready_hours": 21.5,
+        "pm_hours": 16.0,
+        "capacity": 72.0,
+        "mean_capacity": 66.0,
+        "total_weeks": 1.159,
+        "ready_weeks": 0.326,
+        "pm_weeks": 0.242
+      },
+      {
+        "week": "2025-11-24",
+        "open": 10,
+        "total_hours": 78.5,
+        "ready_hours": 45.5,
+        "pm_hours": 20.0,
+        "capacity": 43.2,
+        "mean_capacity": 58.8,
+        "total_weeks": 1.335,
+        "ready_weeks": 0.774,
+        "pm_weeks": 0.34
+      },
+      {
+        "week": "2025-12-01",
+        "open": 8,
+        "total_hours": 44.5,
+        "ready_hours": 7.0,
+        "pm_hours": 7.0,
+        "capacity": 72.0,
+        "mean_capacity": 64.8,
+        "total_weeks": 0.687,
+        "ready_weeks": 0.108,
+        "pm_weeks": 0.108
+      },
+      {
+        "week": "2025-12-08",
+        "open": 7,
+        "total_hours": 51.0,
+        "ready_hours": 27.5,
+        "pm_hours": 0.0,
+        "capacity": 72.0,
+        "mean_capacity": 64.8,
+        "total_weeks": 0.787,
+        "ready_weeks": 0.424,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2025-12-15",
+        "open": 9,
+        "total_hours": 49.0,
+        "ready_hours": 21.0,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 64.8,
+        "total_weeks": 0.756,
+        "ready_weeks": 0.324,
+        "pm_weeks": 0.062
+      },
+      {
+        "week": "2025-12-22",
+        "open": 11,
+        "total_hours": 47.5,
+        "ready_hours": 30.5,
+        "pm_hours": 17.0,
+        "capacity": 43.2,
+        "mean_capacity": 64.8,
+        "total_weeks": 0.733,
+        "ready_weeks": 0.471,
+        "pm_weeks": 0.262
+      },
+      {
+        "week": "2025-12-29",
+        "open": 8,
+        "total_hours": 40.0,
+        "ready_hours": 23.5,
+        "pm_hours": 3.0,
+        "capacity": 43.2,
+        "mean_capacity": 57.6,
+        "total_weeks": 0.694,
+        "ready_weeks": 0.408,
+        "pm_weeks": 0.052
+      },
+      {
+        "week": "2026-01-05",
+        "open": 6,
+        "total_hours": 28.0,
+        "ready_hours": 23.5,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 57.6,
+        "total_weeks": 0.486,
+        "ready_weeks": 0.408,
+        "pm_weeks": 0.069
+      },
+      {
+        "week": "2026-01-12",
+        "open": 3,
+        "total_hours": 10.5,
+        "ready_hours": 4.0,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 57.6,
+        "total_weeks": 0.182,
+        "ready_weeks": 0.069,
+        "pm_weeks": 0.069
+      },
+      {
+        "week": "2026-01-19",
+        "open": 2,
+        "total_hours": 6.5,
+        "ready_hours": 6.5,
+        "pm_hours": 0.0,
+        "capacity": 72.0,
+        "mean_capacity": 64.8,
+        "total_weeks": 0.1,
+        "ready_weeks": 0.1,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-01-26",
+        "open": 5,
+        "total_hours": 21.5,
+        "ready_hours": 21.5,
+        "pm_hours": 13.0,
+        "capacity": 72.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 0.299,
+        "ready_weeks": 0.299,
+        "pm_weeks": 0.181
+      },
+      {
+        "week": "2026-02-02",
+        "open": 2,
+        "total_hours": 7.0,
+        "ready_hours": 7.0,
+        "pm_hours": 7.0,
+        "capacity": 72.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 0.097,
+        "ready_weeks": 0.097,
+        "pm_weeks": 0.097
+      },
+      {
+        "week": "2026-02-09",
+        "open": 2,
+        "total_hours": 8.5,
+        "ready_hours": 8.5,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 0.118,
+        "ready_weeks": 0.118,
+        "pm_weeks": 0.056
+      },
+      {
+        "week": "2026-02-16",
+        "open": 2,
+        "total_hours": 17.5,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 72.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 0.243,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-02-23",
+        "open": 5,
+        "total_hours": 43.5,
+        "ready_hours": 22.0,
+        "pm_hours": 2.0,
+        "capacity": 72.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 0.604,
+        "ready_weeks": 0.306,
+        "pm_weeks": 0.028
+      },
+      {
+        "week": "2026-03-02",
+        "open": 10,
+        "total_hours": 85.0,
+        "ready_hours": 50.5,
+        "pm_hours": 13.0,
+        "capacity": 24.0,
+        "mean_capacity": 60.0,
+        "total_weeks": 1.417,
+        "ready_weeks": 0.842,
+        "pm_weeks": 0.217
+      },
+      {
+        "week": "2026-03-09",
+        "open": 5,
+        "total_hours": 46.5,
+        "ready_hours": 12.0,
+        "pm_hours": 3.0,
+        "capacity": 72.0,
+        "mean_capacity": 60.0,
+        "total_weeks": 0.775,
+        "ready_weeks": 0.2,
+        "pm_weeks": 0.05
+      },
+      {
+        "week": "2026-03-16",
+        "open": 5,
+        "total_hours": 46.5,
+        "ready_hours": 12.5,
+        "pm_hours": 4.0,
+        "capacity": 72.0,
+        "mean_capacity": 60.0,
+        "total_weeks": 0.775,
+        "ready_weeks": 0.208,
+        "pm_weeks": 0.067
+      },
+      {
+        "week": "2026-03-23",
+        "open": 9,
+        "total_hours": 142.0,
+        "ready_hours": 11.0,
+        "pm_hours": 11.0,
+        "capacity": 72.0,
+        "mean_capacity": 60.0,
+        "total_weeks": 2.367,
+        "ready_weeks": 0.183,
+        "pm_weeks": 0.183
+      },
+      {
+        "week": "2026-03-30",
+        "open": 8,
+        "total_hours": 138.0,
+        "ready_hours": 95.5,
+        "pm_hours": 7.0,
+        "capacity": 72.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 1.917,
+        "ready_weeks": 1.326,
+        "pm_weeks": 0.097
+      },
+      {
+        "week": "2026-04-06",
+        "open": 8,
+        "total_hours": 127.5,
+        "ready_hours": 71.0,
+        "pm_hours": 7.0,
+        "capacity": 48.0,
+        "mean_capacity": 66.0,
+        "total_weeks": 1.932,
+        "ready_weeks": 1.076,
+        "pm_weeks": 0.106
+      },
+      {
+        "week": "2026-04-13",
+        "open": 11,
+        "total_hours": 169.5,
+        "ready_hours": 105.0,
+        "pm_hours": 7.0,
+        "capacity": 48.0,
+        "mean_capacity": 60.0,
+        "total_weeks": 2.825,
+        "ready_weeks": 1.75,
+        "pm_weeks": 0.117
+      },
+      {
+        "week": "2026-04-20",
+        "open": 8,
+        "total_hours": 191.5,
+        "ready_hours": 81.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 54.0,
+        "total_weeks": 3.546,
+        "ready_weeks": 1.5,
+        "pm_weeks": 0.056
+      },
+      {
+        "week": "2026-04-27",
+        "open": 13,
+        "total_hours": 205.5,
+        "ready_hours": 85.0,
+        "pm_hours": 14.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 4.281,
+        "ready_weeks": 1.771,
+        "pm_weeks": 0.292
+      },
+      {
+        "week": "2026-05-04",
+        "open": 10,
+        "total_hours": 179.5,
+        "ready_hours": 132.0,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 3.74,
+        "ready_weeks": 2.75,
+        "pm_weeks": 0.229
+      },
+      {
+        "week": "2026-05-11",
+        "open": 12,
+        "total_hours": 239.5,
+        "ready_hours": 136.5,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 4.99,
+        "ready_weeks": 2.844,
+        "pm_weeks": 0.229
+      },
+      {
+        "week": "2026-05-18",
+        "open": 11,
+        "total_hours": 247.5,
+        "ready_hours": 111.0,
+        "pm_hours": 19.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 5.156,
+        "ready_weeks": 2.312,
+        "pm_weeks": 0.396
+      },
+      {
+        "week": "2026-05-25",
+        "open": 12,
+        "total_hours": 242.0,
+        "ready_hours": 196.5,
+        "pm_hours": 7.0,
+        "capacity": 38.4,
+        "mean_capacity": 45.6,
+        "total_weeks": 5.307,
+        "ready_weeks": 4.309,
+        "pm_weeks": 0.154
+      },
+      {
+        "week": "2026-06-01",
+        "open": 12,
+        "total_hours": 307.5,
+        "ready_hours": 197.0,
+        "pm_hours": 10.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 6.743,
+        "ready_weeks": 4.32,
+        "pm_weeks": 0.219
+      },
+      {
+        "week": "2026-06-08",
+        "open": 10,
+        "total_hours": 285.5,
+        "ready_hours": 245.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 6.261,
+        "ready_weeks": 5.373,
+        "pm_weeks": 0.066
+      },
+      {
+        "week": "2026-06-15",
+        "open": 12,
+        "total_hours": 261.5,
+        "ready_hours": 231.0,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 5.735,
+        "ready_weeks": 5.066,
+        "pm_weeks": 0.241
+      },
+      {
+        "week": "2026-06-22",
+        "open": 12,
+        "total_hours": 243.5,
+        "ready_hours": 223.0,
+        "pm_hours": 12.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 5.073,
+        "ready_weeks": 4.646,
+        "pm_weeks": 0.25
+      },
+      {
+        "week": "2026-06-29",
+        "open": 12,
+        "total_hours": 219.0,
+        "ready_hours": 198.5,
+        "pm_hours": 16.0,
+        "capacity": 38.4,
+        "mean_capacity": 45.6,
+        "total_weeks": 4.803,
+        "ready_weeks": 4.353,
+        "pm_weeks": 0.351
+      },
+      {
+        "week": "2026-07-06",
+        "open": 9,
+        "total_hours": 217.5,
+        "ready_hours": 136.5,
+        "pm_hours": 0.0,
+        "capacity": 96.0,
+        "mean_capacity": 57.6,
+        "total_weeks": 3.776,
+        "ready_weeks": 2.37,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-07-13",
+        "open": 8,
+        "total_hours": 175.0,
+        "ready_hours": 111.0,
+        "pm_hours": 4.0,
+        "capacity": 96.0,
+        "mean_capacity": 69.6,
+        "total_weeks": 2.514,
+        "ready_weeks": 1.595,
+        "pm_weeks": 0.057
+      },
+      {
+        "week": "2026-07-20",
+        "open": 6,
+        "total_hours": 158.0,
+        "ready_hours": 134.0,
+        "pm_hours": 0.0,
+        "capacity": 48.0,
+        "mean_capacity": 69.6,
+        "total_weeks": 2.27,
+        "ready_weeks": 1.925,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-07-27",
+        "open": 11,
+        "total_hours": 165.5,
+        "ready_hours": 111.0,
+        "pm_hours": 13.0,
+        "capacity": 48.0,
+        "mean_capacity": 72.0,
+        "total_weeks": 2.299,
+        "ready_weeks": 1.542,
+        "pm_weeks": 0.181
+      },
+      {
+        "week": "2026-08-03",
+        "open": 11,
+        "total_hours": 206.5,
+        "ready_hours": 130.0,
+        "pm_hours": 4.0,
+        "capacity": 24.0,
+        "mean_capacity": 54.0,
+        "total_weeks": 3.824,
+        "ready_weeks": 2.407,
+        "pm_weeks": 0.074
+      },
+      {
+        "week": "2026-08-10",
+        "open": 10,
+        "total_hours": 185.5,
+        "ready_hours": 166.5,
+        "pm_hours": 4.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 4.417,
+        "ready_weeks": 3.964,
+        "pm_weeks": 0.095
+      },
+      {
+        "week": "2026-08-17",
+        "open": 8,
+        "total_hours": 173.0,
+        "ready_hours": 143.0,
+        "pm_hours": 4.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 4.119,
+        "ready_weeks": 3.405,
+        "pm_weeks": 0.095
+      },
+      {
+        "week": "2026-08-24",
+        "open": 7,
+        "total_hours": 148.0,
+        "ready_hours": 118.0,
+        "pm_hours": 2.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 3.524,
+        "ready_weeks": 2.81,
+        "pm_weeks": 0.048
+      },
+      {
+        "week": "2026-08-31",
+        "open": 13,
+        "total_hours": 142.0,
+        "ready_hours": 86.5,
+        "pm_hours": 13.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 2.958,
+        "ready_weeks": 1.802,
+        "pm_weeks": 0.271
+      },
+      {
+        "week": "2026-09-07",
+        "open": 9,
+        "total_hours": 119.0,
+        "ready_hours": 61.0,
+        "pm_hours": 0.0,
+        "capacity": 38.4,
+        "mean_capacity": 45.6,
+        "total_weeks": 2.61,
+        "ready_weeks": 1.338,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-09-14",
+        "open": 12,
+        "total_hours": 126.0,
+        "ready_hours": 63.5,
+        "pm_hours": 8.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 2.763,
+        "ready_weeks": 1.393,
+        "pm_weeks": 0.175
+      },
+      {
+        "week": "2026-09-21",
+        "open": 13,
+        "total_hours": 121.0,
+        "ready_hours": 57.5,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 2.654,
+        "ready_weeks": 1.261,
+        "pm_weeks": 0.241
+      }
+    ],
+    "INST": [
+      {
+        "week": "2025-09-01",
+        "open": 1,
+        "total_hours": 3.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 38.4,
+        "mean_capacity": 38.4,
+        "total_weeks": 0.078,
+        "ready_weeks": 0.078,
+        "pm_weeks": 0.078
+      },
+      {
+        "week": "2025-09-08",
+        "open": 2,
+        "total_hours": 6.0,
+        "ready_hours": 6.0,
+        "pm_hours": 6.0,
+        "capacity": 48.0,
+        "mean_capacity": 43.2,
+        "total_weeks": 0.139,
+        "ready_weeks": 0.139,
+        "pm_weeks": 0.139
+      },
+      {
+        "week": "2025-09-15",
+        "open": 1,
+        "total_hours": 3.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 24.0,
+        "mean_capacity": 36.8,
+        "total_weeks": 0.082,
+        "ready_weeks": 0.082,
+        "pm_weeks": 0.082
+      },
+      {
+        "week": "2025-09-22",
+        "open": 1,
+        "total_hours": 4.0,
+        "ready_hours": 4.0,
+        "pm_hours": 4.0,
+        "capacity": 48.0,
+        "mean_capacity": 39.6,
+        "total_weeks": 0.101,
+        "ready_weeks": 0.101,
+        "pm_weeks": 0.101
+      },
+      {
+        "week": "2025-09-29",
+        "open": 3,
+        "total_hours": 18.5,
+        "ready_hours": 7.0,
+        "pm_hours": 7.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.44,
+        "ready_weeks": 0.167,
+        "pm_weeks": 0.167
+      },
+      {
+        "week": "2025-10-06",
+        "open": 5,
+        "total_hours": 39.5,
+        "ready_hours": 13.0,
+        "pm_hours": 13.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.94,
+        "ready_weeks": 0.31,
+        "pm_weeks": 0.31
+      },
+      {
+        "week": "2025-10-13",
+        "open": 3,
+        "total_hours": 29.5,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.615,
+        "ready_weeks": 0.062,
+        "pm_weeks": 0.062
+      },
+      {
+        "week": "2025-10-20",
+        "open": 6,
+        "total_hours": 49.0,
+        "ready_hours": 28.0,
+        "pm_hours": 13.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 1.021,
+        "ready_weeks": 0.583,
+        "pm_weeks": 0.271
+      },
+      {
+        "week": "2025-10-27",
+        "open": 6,
+        "total_hours": 42.0,
+        "ready_hours": 13.0,
+        "pm_hours": 13.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.875,
+        "ready_weeks": 0.271,
+        "pm_weeks": 0.271
+      },
+      {
+        "week": "2025-11-03",
+        "open": 5,
+        "total_hours": 35.5,
+        "ready_hours": 4.0,
+        "pm_hours": 4.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.74,
+        "ready_weeks": 0.083,
+        "pm_weeks": 0.083
+      },
+      {
+        "week": "2025-11-10",
+        "open": 7,
+        "total_hours": 52.5,
+        "ready_hours": 7.0,
+        "pm_hours": 7.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 1.094,
+        "ready_weeks": 0.146,
+        "pm_weeks": 0.146
+      },
+      {
+        "week": "2025-11-17",
+        "open": 9,
+        "total_hours": 64.0,
+        "ready_hours": 21.0,
+        "pm_hours": 13.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 1.333,
+        "ready_weeks": 0.438,
+        "pm_weeks": 0.271
+      },
+      {
+        "week": "2025-11-24",
+        "open": 9,
+        "total_hours": 57.0,
+        "ready_hours": 31.5,
+        "pm_hours": 14.0,
+        "capacity": 28.8,
+        "mean_capacity": 43.2,
+        "total_weeks": 1.319,
+        "ready_weeks": 0.729,
+        "pm_weeks": 0.324
+      },
+      {
+        "week": "2025-12-01",
+        "open": 3,
+        "total_hours": 33.0,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 48.0,
+        "mean_capacity": 43.2,
+        "total_weeks": 0.764,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2025-12-08",
+        "open": 6,
+        "total_hours": 49.5,
+        "ready_hours": 17.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 43.2,
+        "total_weeks": 1.146,
+        "ready_weeks": 0.394,
+        "pm_weeks": 0.069
+      },
+      {
+        "week": "2025-12-15",
+        "open": 5,
+        "total_hours": 35.5,
+        "ready_hours": 10.5,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 43.2,
+        "total_weeks": 0.822,
+        "ready_weeks": 0.243,
+        "pm_weeks": 0.069
+      },
+      {
+        "week": "2025-12-22",
+        "open": 5,
+        "total_hours": 40.5,
+        "ready_hours": 22.5,
+        "pm_hours": 4.0,
+        "capacity": 14.4,
+        "mean_capacity": 39.6,
+        "total_weeks": 1.023,
+        "ready_weeks": 0.568,
+        "pm_weeks": 0.101
+      },
+      {
+        "week": "2025-12-29",
+        "open": 5,
+        "total_hours": 29.0,
+        "ready_hours": 11.0,
+        "pm_hours": 11.0,
+        "capacity": 28.8,
+        "mean_capacity": 34.8,
+        "total_weeks": 0.833,
+        "ready_weeks": 0.316,
+        "pm_weeks": 0.316
+      },
+      {
+        "week": "2026-01-05",
+        "open": 5,
+        "total_hours": 31.0,
+        "ready_hours": 19.5,
+        "pm_hours": 13.0,
+        "capacity": 24.0,
+        "mean_capacity": 28.8,
+        "total_weeks": 1.076,
+        "ready_weeks": 0.677,
+        "pm_weeks": 0.451
+      },
+      {
+        "week": "2026-01-12",
+        "open": 4,
+        "total_hours": 32.0,
+        "ready_hours": 21.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 28.8,
+        "total_weeks": 1.111,
+        "ready_weeks": 0.729,
+        "pm_weeks": 0.104
+      },
+      {
+        "week": "2026-01-19",
+        "open": 3,
+        "total_hours": 21.0,
+        "ready_hours": 10.0,
+        "pm_hours": 10.0,
+        "capacity": 48.0,
+        "mean_capacity": 37.2,
+        "total_weeks": 0.565,
+        "ready_weeks": 0.269,
+        "pm_weeks": 0.269
+      },
+      {
+        "week": "2026-01-26",
+        "open": 3,
+        "total_hours": 18.0,
+        "ready_hours": 14.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.429,
+        "ready_weeks": 0.333,
+        "pm_weeks": 0.071
+      },
+      {
+        "week": "2026-02-02",
+        "open": 2,
+        "total_hours": 24.0,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.5,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-02-09",
+        "open": 4,
+        "total_hours": 33.0,
+        "ready_hours": 29.0,
+        "pm_hours": 9.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.688,
+        "ready_weeks": 0.604,
+        "pm_weeks": 0.188
+      },
+      {
+        "week": "2026-02-16",
+        "open": 5,
+        "total_hours": 23.0,
+        "ready_hours": 17.0,
+        "pm_hours": 9.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.479,
+        "ready_weeks": 0.354,
+        "pm_weeks": 0.188
+      },
+      {
+        "week": "2026-02-23",
+        "open": 6,
+        "total_hours": 30.5,
+        "ready_hours": 17.0,
+        "pm_hours": 17.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.635,
+        "ready_weeks": 0.354,
+        "pm_weeks": 0.354
+      },
+      {
+        "week": "2026-03-02",
+        "open": 3,
+        "total_hours": 20.5,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.427,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-03-09",
+        "open": 4,
+        "total_hours": 23.5,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.49,
+        "ready_weeks": 0.062,
+        "pm_weeks": 0.062
+      },
+      {
+        "week": "2026-03-16",
+        "open": 6,
+        "total_hours": 41.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.854,
+        "ready_weeks": 0.062,
+        "pm_weeks": 0.062
+      },
+      {
+        "week": "2026-03-23",
+        "open": 8,
+        "total_hours": 49.0,
+        "ready_hours": 31.0,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 1.021,
+        "ready_weeks": 0.646,
+        "pm_weeks": 0.229
+      },
+      {
+        "week": "2026-03-30",
+        "open": 3,
+        "total_hours": 18.0,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.375,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-04-06",
+        "open": 6,
+        "total_hours": 39.0,
+        "ready_hours": 16.5,
+        "pm_hours": 9.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.812,
+        "ready_weeks": 0.344,
+        "pm_weeks": 0.188
+      },
+      {
+        "week": "2026-04-13",
+        "open": 4,
+        "total_hours": 25.5,
+        "ready_hours": 13.5,
+        "pm_hours": 3.0,
+        "capacity": 24.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.607,
+        "ready_weeks": 0.321,
+        "pm_weeks": 0.071
+      },
+      {
+        "week": "2026-04-20",
+        "open": 4,
+        "total_hours": 25.0,
+        "ready_hours": 13.0,
+        "pm_hours": 13.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.595,
+        "ready_weeks": 0.31,
+        "pm_weeks": 0.31
+      },
+      {
+        "week": "2026-04-27",
+        "open": 4,
+        "total_hours": 22.0,
+        "ready_hours": 7.0,
+        "pm_hours": 7.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.524,
+        "ready_weeks": 0.167,
+        "pm_weeks": 0.167
+      },
+      {
+        "week": "2026-05-04",
+        "open": 3,
+        "total_hours": 18.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.429,
+        "ready_weeks": 0.071,
+        "pm_weeks": 0.071
+      },
+      {
+        "week": "2026-05-11",
+        "open": 4,
+        "total_hours": 24.0,
+        "ready_hours": 9.0,
+        "pm_hours": 9.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.5,
+        "ready_weeks": 0.188,
+        "pm_weeks": 0.188
+      },
+      {
+        "week": "2026-05-18",
+        "open": 3,
+        "total_hours": 19.0,
+        "ready_hours": 19.0,
+        "pm_hours": 4.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.396,
+        "ready_weeks": 0.396,
+        "pm_weeks": 0.083
+      },
+      {
+        "week": "2026-05-25",
+        "open": 4,
+        "total_hours": 15.0,
+        "ready_hours": 10.0,
+        "pm_hours": 7.0,
+        "capacity": 38.4,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.329,
+        "ready_weeks": 0.219,
+        "pm_weeks": 0.154
+      },
+      {
+        "week": "2026-06-01",
+        "open": 2,
+        "total_hours": 11.0,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.241,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-06-08",
+        "open": 3,
+        "total_hours": 14.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.307,
+        "ready_weeks": 0.066,
+        "pm_weeks": 0.066
+      },
+      {
+        "week": "2026-06-15",
+        "open": 4,
+        "total_hours": 20.5,
+        "ready_hours": 8.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.45,
+        "ready_weeks": 0.175,
+        "pm_weeks": 0.066
+      },
+      {
+        "week": "2026-06-22",
+        "open": 5,
+        "total_hours": 23.5,
+        "ready_hours": 17.0,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.49,
+        "ready_weeks": 0.354,
+        "pm_weeks": 0.229
+      },
+      {
+        "week": "2026-06-29",
+        "open": 2,
+        "total_hours": 19.5,
+        "ready_hours": 0.0,
+        "pm_hours": 0.0,
+        "capacity": 38.4,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.428,
+        "ready_weeks": 0.0,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-07-06",
+        "open": 4,
+        "total_hours": 28.5,
+        "ready_hours": 15.5,
+        "pm_hours": 9.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.625,
+        "ready_weeks": 0.34,
+        "pm_weeks": 0.197
+      },
+      {
+        "week": "2026-07-13",
+        "open": 2,
+        "total_hours": 16.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.351,
+        "ready_weeks": 0.066,
+        "pm_weeks": 0.066
+      },
+      {
+        "week": "2026-07-20",
+        "open": 3,
+        "total_hours": 23.0,
+        "ready_hours": 10.0,
+        "pm_hours": 10.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.504,
+        "ready_weeks": 0.219,
+        "pm_weeks": 0.219
+      },
+      {
+        "week": "2026-07-27",
+        "open": 3,
+        "total_hours": 22.0,
+        "ready_hours": 9.0,
+        "pm_hours": 9.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.458,
+        "ready_weeks": 0.188,
+        "pm_weeks": 0.188
+      },
+      {
+        "week": "2026-08-03",
+        "open": 2,
+        "total_hours": 16.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.333,
+        "ready_weeks": 0.062,
+        "pm_weeks": 0.062
+      },
+      {
+        "week": "2026-08-10",
+        "open": 4,
+        "total_hours": 32.0,
+        "ready_hours": 22.0,
+        "pm_hours": 9.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 0.667,
+        "ready_weeks": 0.458,
+        "pm_weeks": 0.188
+      },
+      {
+        "week": "2026-08-17",
+        "open": 5,
+        "total_hours": 48.5,
+        "ready_hours": 22.5,
+        "pm_hours": 8.0,
+        "capacity": 48.0,
+        "mean_capacity": 48.0,
+        "total_weeks": 1.01,
+        "ready_weeks": 0.469,
+        "pm_weeks": 0.167
+      },
+      {
+        "week": "2026-08-24",
+        "open": 4,
+        "total_hours": 43.5,
+        "ready_hours": 27.5,
+        "pm_hours": 3.0,
+        "capacity": 24.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 1.036,
+        "ready_weeks": 0.655,
+        "pm_weeks": 0.071
+      },
+      {
+        "week": "2026-08-31",
+        "open": 2,
+        "total_hours": 26.0,
+        "ready_hours": 10.0,
+        "pm_hours": 0.0,
+        "capacity": 48.0,
+        "mean_capacity": 42.0,
+        "total_weeks": 0.619,
+        "ready_weeks": 0.238,
+        "pm_weeks": 0.0
+      },
+      {
+        "week": "2026-09-07",
+        "open": 2,
+        "total_hours": 19.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 38.4,
+        "mean_capacity": 39.6,
+        "total_weeks": 0.48,
+        "ready_weeks": 0.076,
+        "pm_weeks": 0.076
+      },
+      {
+        "week": "2026-09-14",
+        "open": 2,
+        "total_hours": 19.0,
+        "ready_hours": 3.0,
+        "pm_hours": 3.0,
+        "capacity": 48.0,
+        "mean_capacity": 39.6,
+        "total_weeks": 0.48,
+        "ready_weeks": 0.076,
+        "pm_weeks": 0.076
+      },
+      {
+        "week": "2026-09-21",
+        "open": 4,
+        "total_hours": 27.0,
+        "ready_hours": 11.0,
+        "pm_hours": 11.0,
+        "capacity": 48.0,
+        "mean_capacity": 45.6,
+        "total_weeks": 0.592,
+        "ready_weeks": 0.241,
+        "pm_weeks": 0.241
+      }
+    ],
+    "MECH": [
+      {
+        "week": "2025-09-01",
+        "open": 14,
+        "total_hours": 50.0,
+        "ready_hours": 39.0,
+        "pm_hours": 39.0,
+        "capacity": 115.2,
+        "mean_capacity": 115.2,
+        "total_weeks": 0.434,
+        "ready_weeks": 0.339,
+        "pm_weeks": 0.339
+      },
+      {
+        "week": "2025-09-08",
+        "open": 17,
+        "total_hours": 96.0,
+        "ready_hours": 34.0,
+        "pm_hours": 34.0,
+        "capacity": 120.0,
+        "mean_capacity": 117.6,
+        "total_weeks": 0.816,
+        "ready_weeks": 0.289,
+        "pm_weeks": 0.289
+      },
+      {
+        "week": "2025-09-15",
+        "open": 24,
+        "total_hours": 158.5,
+        "ready_hours": 79.5,
+        "pm_hours": 64.0,
+        "capacity": 144.0,
+        "mean_capacity": 126.4,
+        "total_weeks": 1.254,
+        "ready_weeks": 0.629,
+        "pm_weeks": 0.506
+      },
+      {
+        "week": "2025-09-22",
+        "open": 31,
+        "total_hours": 179.5,
+        "ready_hours": 114.0,
+        "pm_hours": 65.0,
+        "capacity": 144.0,
+        "mean_capacity": 130.8,
+        "total_weeks": 1.372,
+        "ready_weeks": 0.872,
+        "pm_weeks": 0.497
+      },
+      {
+        "week": "2025-09-29",
+        "open": 23,
+        "total_hours": 128.0,
+        "ready_hours": 65.5,
+        "pm_hours": 58.0,
+        "capacity": 144.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 0.928,
+        "ready_weeks": 0.475,
+        "pm_weeks": 0.42
+      },
+      {
+        "week": "2025-10-06",
+        "open": 26,
+        "total_hours": 173.0,
+        "ready_hours": 61.0,
+        "pm_hours": 38.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.201,
+        "ready_weeks": 0.424,
+        "pm_weeks": 0.264
+      },
+      {
+        "week": "2025-10-13",
+        "open": 25,
+        "total_hours": 203.0,
+        "ready_hours": 44.0,
+        "pm_hours": 40.0,
+        "capacity": 120.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 1.471,
+        "ready_weeks": 0.319,
+        "pm_weeks": 0.29
+      },
+      {
+        "week": "2025-10-20",
+        "open": 34,
+        "total_hours": 248.5,
+        "ready_hours": 138.0,
+        "pm_hours": 75.0,
+        "capacity": 144.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 1.801,
+        "ready_weeks": 1.0,
+        "pm_weeks": 0.543
+      },
+      {
+        "week": "2025-10-27",
+        "open": 26,
+        "total_hours": 208.5,
+        "ready_hours": 88.5,
+        "pm_hours": 35.0,
+        "capacity": 144.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 1.511,
+        "ready_weeks": 0.641,
+        "pm_weeks": 0.254
+      },
+      {
+        "week": "2025-11-03",
+        "open": 29,
+        "total_hours": 213.0,
+        "ready_hours": 105.0,
+        "pm_hours": 41.0,
+        "capacity": 144.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 1.543,
+        "ready_weeks": 0.761,
+        "pm_weeks": 0.297
+      },
+      {
+        "week": "2025-11-10",
+        "open": 21,
+        "total_hours": 160.5,
+        "ready_hours": 55.0,
+        "pm_hours": 21.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.115,
+        "ready_weeks": 0.382,
+        "pm_weeks": 0.146
+      },
+      {
+        "week": "2025-11-17",
+        "open": 34,
+        "total_hours": 196.5,
+        "ready_hours": 80.5,
+        "pm_hours": 57.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.365,
+        "ready_weeks": 0.559,
+        "pm_weeks": 0.396
+      },
+      {
+        "week": "2025-11-24",
+        "open": 32,
+        "total_hours": 226.0,
+        "ready_hours": 98.5,
+        "pm_hours": 38.0,
+        "capacity": 86.4,
+        "mean_capacity": 129.6,
+        "total_weeks": 1.744,
+        "ready_weeks": 0.76,
+        "pm_weeks": 0.293
+      },
+      {
+        "week": "2025-12-01",
+        "open": 34,
+        "total_hours": 241.0,
+        "ready_hours": 87.0,
+        "pm_hours": 39.0,
+        "capacity": 144.0,
+        "mean_capacity": 129.6,
+        "total_weeks": 1.86,
+        "ready_weeks": 0.671,
+        "pm_weeks": 0.301
+      },
+      {
+        "week": "2025-12-08",
+        "open": 25,
+        "total_hours": 201.5,
+        "ready_hours": 130.0,
+        "pm_hours": 28.0,
+        "capacity": 120.0,
+        "mean_capacity": 123.6,
+        "total_weeks": 1.63,
+        "ready_weeks": 1.052,
+        "pm_weeks": 0.227
+      },
+      {
+        "week": "2025-12-15",
+        "open": 34,
+        "total_hours": 190.0,
+        "ready_hours": 143.0,
+        "pm_hours": 99.0,
+        "capacity": 144.0,
+        "mean_capacity": 123.6,
+        "total_weeks": 1.537,
+        "ready_weeks": 1.157,
+        "pm_weeks": 0.801
+      },
+      {
+        "week": "2025-12-22",
+        "open": 31,
+        "total_hours": 176.5,
+        "ready_hours": 120.5,
+        "pm_hours": 73.0,
+        "capacity": 86.4,
+        "mean_capacity": 123.6,
+        "total_weeks": 1.428,
+        "ready_weeks": 0.975,
+        "pm_weeks": 0.591
+      },
+      {
+        "week": "2025-12-29",
+        "open": 35,
+        "total_hours": 190.0,
+        "ready_hours": 110.5,
+        "pm_hours": 67.0,
+        "capacity": 72.0,
+        "mean_capacity": 105.6,
+        "total_weeks": 1.799,
+        "ready_weeks": 1.046,
+        "pm_weeks": 0.634
+      },
+      {
+        "week": "2026-01-05",
+        "open": 22,
+        "total_hours": 140.5,
+        "ready_hours": 65.5,
+        "pm_hours": 30.0,
+        "capacity": 120.0,
+        "mean_capacity": 105.6,
+        "total_weeks": 1.33,
+        "ready_weeks": 0.62,
+        "pm_weeks": 0.284
+      },
+      {
+        "week": "2026-01-12",
+        "open": 27,
+        "total_hours": 133.0,
+        "ready_hours": 84.5,
+        "pm_hours": 58.0,
+        "capacity": 96.0,
+        "mean_capacity": 93.6,
+        "total_weeks": 1.421,
+        "ready_weeks": 0.903,
+        "pm_weeks": 0.62
+      },
+      {
+        "week": "2026-01-19",
+        "open": 27,
+        "total_hours": 139.0,
+        "ready_hours": 72.5,
+        "pm_hours": 63.0,
+        "capacity": 96.0,
+        "mean_capacity": 96.0,
+        "total_weeks": 1.448,
+        "ready_weeks": 0.755,
+        "pm_weeks": 0.656
+      },
+      {
+        "week": "2026-01-26",
+        "open": 23,
+        "total_hours": 135.0,
+        "ready_hours": 82.0,
+        "pm_hours": 33.0,
+        "capacity": 72.0,
+        "mean_capacity": 96.0,
+        "total_weeks": 1.406,
+        "ready_weeks": 0.854,
+        "pm_weeks": 0.344
+      },
+      {
+        "week": "2026-02-02",
+        "open": 19,
+        "total_hours": 118.5,
+        "ready_hours": 42.0,
+        "pm_hours": 27.0,
+        "capacity": 72.0,
+        "mean_capacity": 84.0,
+        "total_weeks": 1.411,
+        "ready_weeks": 0.5,
+        "pm_weeks": 0.321
+      },
+      {
+        "week": "2026-02-09",
+        "open": 22,
+        "total_hours": 128.5,
+        "ready_hours": 62.5,
+        "pm_hours": 29.0,
+        "capacity": 96.0,
+        "mean_capacity": 84.0,
+        "total_weeks": 1.53,
+        "ready_weeks": 0.744,
+        "pm_weeks": 0.345
+      },
+      {
+        "week": "2026-02-16",
+        "open": 31,
+        "total_hours": 162.0,
+        "ready_hours": 101.5,
+        "pm_hours": 59.0,
+        "capacity": 72.0,
+        "mean_capacity": 78.0,
+        "total_weeks": 2.077,
+        "ready_weeks": 1.301,
+        "pm_weeks": 0.756
+      },
+      {
+        "week": "2026-02-23",
+        "open": 25,
+        "total_hours": 119.5,
+        "ready_hours": 55.5,
+        "pm_hours": 28.0,
+        "capacity": 144.0,
+        "mean_capacity": 96.0,
+        "total_weeks": 1.245,
+        "ready_weeks": 0.578,
+        "pm_weeks": 0.292
+      },
+      {
+        "week": "2026-03-02",
+        "open": 18,
+        "total_hours": 86.0,
+        "ready_hours": 30.5,
+        "pm_hours": 22.0,
+        "capacity": 144.0,
+        "mean_capacity": 114.0,
+        "total_weeks": 0.754,
+        "ready_weeks": 0.268,
+        "pm_weeks": 0.193
+      },
+      {
+        "week": "2026-03-09",
+        "open": 30,
+        "total_hours": 152.5,
+        "ready_hours": 52.5,
+        "pm_hours": 41.0,
+        "capacity": 144.0,
+        "mean_capacity": 126.0,
+        "total_weeks": 1.21,
+        "ready_weeks": 0.417,
+        "pm_weeks": 0.325
+      },
+      {
+        "week": "2026-03-16",
+        "open": 32,
+        "total_hours": 197.0,
+        "ready_hours": 141.0,
+        "pm_hours": 62.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.368,
+        "ready_weeks": 0.979,
+        "pm_weeks": 0.431
+      },
+      {
+        "week": "2026-03-23",
+        "open": 29,
+        "total_hours": 150.0,
+        "ready_hours": 89.5,
+        "pm_hours": 57.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.042,
+        "ready_weeks": 0.622,
+        "pm_weeks": 0.396
+      },
+      {
+        "week": "2026-03-30",
+        "open": 27,
+        "total_hours": 154.5,
+        "ready_hours": 61.5,
+        "pm_hours": 33.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.073,
+        "ready_weeks": 0.427,
+        "pm_weeks": 0.229
+      },
+      {
+        "week": "2026-04-06",
+        "open": 25,
+        "total_hours": 134.5,
+        "ready_hours": 61.0,
+        "pm_hours": 32.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 0.934,
+        "ready_weeks": 0.424,
+        "pm_weeks": 0.222
+      },
+      {
+        "week": "2026-04-13",
+        "open": 26,
+        "total_hours": 155.5,
+        "ready_hours": 55.5,
+        "pm_hours": 39.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.08,
+        "ready_weeks": 0.385,
+        "pm_weeks": 0.271
+      },
+      {
+        "week": "2026-04-20",
+        "open": 37,
+        "total_hours": 206.0,
+        "ready_hours": 139.5,
+        "pm_hours": 74.0,
+        "capacity": 144.0,
+        "mean_capacity": 144.0,
+        "total_weeks": 1.431,
+        "ready_weeks": 0.969,
+        "pm_weeks": 0.514
+      },
+      {
+        "week": "2026-04-27",
+        "open": 26,
+        "total_hours": 169.0,
+        "ready_hours": 108.5,
+        "pm_hours": 54.0,
+        "capacity": 120.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 1.225,
+        "ready_weeks": 0.786,
+        "pm_weeks": 0.391
+      },
+      {
+        "week": "2026-05-04",
+        "open": 26,
+        "total_hours": 163.0,
+        "ready_hours": 97.0,
+        "pm_hours": 56.0,
+        "capacity": 144.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 1.181,
+        "ready_weeks": 0.703,
+        "pm_weeks": 0.406
+      },
+      {
+        "week": "2026-05-11",
+        "open": 19,
+        "total_hours": 113.5,
+        "ready_hours": 69.0,
+        "pm_hours": 44.0,
+        "capacity": 144.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 0.822,
+        "ready_weeks": 0.5,
+        "pm_weeks": 0.319
+      },
+      {
+        "week": "2026-05-18",
+        "open": 27,
+        "total_hours": 136.0,
+        "ready_hours": 93.0,
+        "pm_hours": 69.0,
+        "capacity": 144.0,
+        "mean_capacity": 138.0,
+        "total_weeks": 0.986,
+        "ready_weeks": 0.674,
+        "pm_weeks": 0.5
+      },
+      {
+        "week": "2026-05-25",
+        "open": 23,
+        "total_hours": 118.5,
+        "ready_hours": 72.0,
+        "pm_hours": 54.0,
+        "capacity": 115.2,
+        "mean_capacity": 136.8,
+        "total_weeks": 0.866,
+        "ready_weeks": 0.526,
+        "pm_weeks": 0.395
+      },
+      {
+        "week": "2026-06-01",
+        "open": 21,
+        "total_hours": 99.0,
+        "ready_hours": 70.0,
+        "pm_hours": 49.0,
+        "capacity": 144.0,
+        "mean_capacity": 136.8,
+        "total_weeks": 0.724,
+        "ready_weeks": 0.512,
+        "pm_weeks": 0.358
+      },
+      {
+        "week": "2026-06-08",
+        "open": 16,
+        "total_hours": 110.5,
+        "ready_hours": 48.0,
+        "pm_hours": 48.0,
+        "capacity": 120.0,
+        "mean_capacity": 130.8,
+        "total_weeks": 0.845,
+        "ready_weeks": 0.367,
+        "pm_weeks": 0.367
+      },
+      {
+        "week": "2026-06-15",
+        "open": 33,
+        "total_hours": 235.0,
+        "ready_hours": 120.0,
+        "pm_hours": 107.0,
+        "capacity": 120.0,
+        "mean_capacity": 124.8,
+        "total_weeks": 1.883,
+        "ready_weeks": 0.962,
+        "pm_weeks": 0.857
+      },
+      {
+        "week": "2026-06-22",
+        "open": 22,
+        "total_hours": 192.5,
+        "ready_hours": 61.0,
+        "pm_hours": 47.0,
+        "capacity": 144.0,
+        "mean_capacity": 132.0,
+        "total_weeks": 1.458,
+        "ready_weeks": 0.462,
+        "pm_weeks": 0.356
+      },
+      {
+        "week": "2026-06-29",
+        "open": 30,
+        "total_hours": 215.5,
+        "ready_hours": 85.0,
+        "pm_hours": 69.0,
+        "capacity": 115.2,
+        "mean_capacity": 124.8,
+        "total_weeks": 1.727,
+        "ready_weeks": 0.681,
+        "pm_weeks": 0.553
+      },
+      {
+        "week": "2026-07-06",
+        "open": 22,
+        "total_hours": 181.5,
+        "ready_hours": 112.0,
+        "pm_hours": 51.0,
+        "capacity": 96.0,
+        "mean_capacity": 118.8,
+        "total_weeks": 1.528,
+        "ready_weeks": 0.943,
+        "pm_weeks": 0.429
+      },
+      {
+        "week": "2026-07-13",
+        "open": 33,
+        "total_hours": 211.0,
+        "ready_hours": 138.0,
+        "pm_hours": 87.0,
+        "capacity": 144.0,
+        "mean_capacity": 124.8,
+        "total_weeks": 1.691,
+        "ready_weeks": 1.106,
+        "pm_weeks": 0.697
+      },
+      {
+        "week": "2026-07-20",
+        "open": 21,
+        "total_hours": 176.5,
+        "ready_hours": 110.5,
+        "pm_hours": 49.0,
+        "capacity": 144.0,
+        "mean_capacity": 124.8,
+        "total_weeks": 1.414,
+        "ready_weeks": 0.885,
+        "pm_weeks": 0.393
+      },
+      {
+        "week": "2026-07-27",
+        "open": 25,
+        "total_hours": 170.0,
+        "ready_hours": 72.5,
+        "pm_hours": 51.0,
+        "capacity": 144.0,
+        "mean_capacity": 132.0,
+        "total_weeks": 1.288,
+        "ready_weeks": 0.549,
+        "pm_weeks": 0.386
+      },
+      {
+        "week": "2026-08-03",
+        "open": 24,
+        "total_hours": 192.0,
+        "ready_hours": 102.0,
+        "pm_hours": 40.0,
+        "capacity": 72.0,
+        "mean_capacity": 126.0,
+        "total_weeks": 1.524,
+        "ready_weeks": 0.81,
+        "pm_weeks": 0.317
+      },
+      {
+        "week": "2026-08-10",
+        "open": 26,
+        "total_hours": 168.0,
+        "ready_hours": 106.5,
+        "pm_hours": 56.0,
+        "capacity": 120.0,
+        "mean_capacity": 120.0,
+        "total_weeks": 1.4,
+        "ready_weeks": 0.887,
+        "pm_weeks": 0.467
+      },
+      {
+        "week": "2026-08-17",
+        "open": 24,
+        "total_hours": 156.0,
+        "ready_hours": 65.5,
+        "pm_hours": 57.0,
+        "capacity": 144.0,
+        "mean_capacity": 120.0,
+        "total_weeks": 1.3,
+        "ready_weeks": 0.546,
+        "pm_weeks": 0.475
+      },
+      {
+        "week": "2026-08-24",
+        "open": 22,
+        "total_hours": 144.0,
+        "ready_hours": 72.0,
+        "pm_hours": 45.0,
+        "capacity": 120.0,
+        "mean_capacity": 114.0,
+        "total_weeks": 1.263,
+        "ready_weeks": 0.632,
+        "pm_weeks": 0.395
+      },
+      {
+        "week": "2026-08-31",
+        "open": 19,
+        "total_hours": 142.0,
+        "ready_hours": 75.0,
+        "pm_hours": 40.0,
+        "capacity": 120.0,
+        "mean_capacity": 126.0,
+        "total_weeks": 1.127,
+        "ready_weeks": 0.595,
+        "pm_weeks": 0.317
+      },
+      {
+        "week": "2026-09-07",
+        "open": 28,
+        "total_hours": 176.5,
+        "ready_hours": 89.5,
+        "pm_hours": 64.0,
+        "capacity": 115.2,
+        "mean_capacity": 124.8,
+        "total_weeks": 1.414,
+        "ready_weeks": 0.717,
+        "pm_weeks": 0.513
+      },
+      {
+        "week": "2026-09-14",
+        "open": 28,
+        "total_hours": 188.0,
+        "ready_hours": 135.0,
+        "pm_hours": 86.0,
+        "capacity": 144.0,
+        "mean_capacity": 124.8,
+        "total_weeks": 1.506,
+        "ready_weeks": 1.082,
+        "pm_weeks": 0.689
+      },
+      {
+        "week": "2026-09-21",
+        "open": 22,
+        "total_hours": 146.0,
+        "ready_hours": 131.0,
+        "pm_hours": 57.0,
+        "capacity": 120.0,
+        "mean_capacity": 124.8,
+        "total_weeks": 1.17,
+        "ready_weeks": 1.05,
+        "pm_weeks": 0.457
+      }
+    ]
+  },
+  "schedule": [
+    {
+      "week": "2025-09-01",
+      "scheduled": 16,
+      "done": 12,
+      "pct": 75.0,
+      "judged": true
+    },
+    {
+      "week": "2025-09-08",
+      "scheduled": 12,
+      "done": 11,
+      "pct": 91.667,
+      "judged": true
+    },
+    {
+      "week": "2025-09-15",
+      "scheduled": 16,
+      "done": 14,
+      "pct": 87.5,
+      "judged": true
+    },
+    {
+      "week": "2025-09-22",
+      "scheduled": 17,
+      "done": 14,
+      "pct": 82.353,
+      "judged": true
+    },
+    {
+      "week": "2025-09-29",
+      "scheduled": 26,
+      "done": 23,
+      "pct": 88.462,
+      "judged": true
+    },
+    {
+      "week": "2025-10-06",
+      "scheduled": 17,
+      "done": 14,
+      "pct": 82.353,
+      "judged": true
+    },
+    {
+      "week": "2025-10-13",
+      "scheduled": 19,
+      "done": 19,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2025-10-20",
+      "scheduled": 15,
+      "done": 15,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2025-10-27",
+      "scheduled": 26,
+      "done": 23,
+      "pct": 88.462,
+      "judged": true
+    },
+    {
+      "week": "2025-11-03",
+      "scheduled": 16,
+      "done": 16,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2025-11-10",
+      "scheduled": 23,
+      "done": 20,
+      "pct": 86.957,
+      "judged": true
+    },
+    {
+      "week": "2025-11-17",
+      "scheduled": 10,
+      "done": 10,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2025-11-24",
+      "scheduled": 25,
+      "done": 17,
+      "pct": 68.0,
+      "judged": true
+    },
+    {
+      "week": "2025-12-01",
+      "scheduled": 23,
+      "done": 22,
+      "pct": 95.652,
+      "judged": true
+    },
+    {
+      "week": "2025-12-08",
+      "scheduled": 19,
+      "done": 17,
+      "pct": 89.474,
+      "judged": true
+    },
+    {
+      "week": "2025-12-15",
+      "scheduled": 18,
+      "done": 16,
+      "pct": 88.889,
+      "judged": true
+    },
+    {
+      "week": "2025-12-22",
+      "scheduled": 29,
+      "done": 21,
+      "pct": 72.414,
+      "judged": true
+    },
+    {
+      "week": "2025-12-29",
+      "scheduled": 23,
+      "done": 15,
+      "pct": 65.217,
+      "judged": true
+    },
+    {
+      "week": "2026-01-05",
+      "scheduled": 21,
+      "done": 18,
+      "pct": 85.714,
+      "judged": true
+    },
+    {
+      "week": "2026-01-12",
+      "scheduled": 19,
+      "done": 18,
+      "pct": 94.737,
+      "judged": true
+    },
+    {
+      "week": "2026-01-19",
+      "scheduled": 25,
+      "done": 19,
+      "pct": 76.0,
+      "judged": true
+    },
+    {
+      "week": "2026-01-26",
+      "scheduled": 19,
+      "done": 16,
+      "pct": 84.211,
+      "judged": true
+    },
+    {
+      "week": "2026-02-02",
+      "scheduled": 22,
+      "done": 17,
+      "pct": 77.273,
+      "judged": true
+    },
+    {
+      "week": "2026-02-09",
+      "scheduled": 9,
+      "done": 9,
+      "pct": 100.0,
+      "judged": false
+    },
+    {
+      "week": "2026-02-16",
+      "scheduled": 17,
+      "done": 15,
+      "pct": 88.235,
+      "judged": true
+    },
+    {
+      "week": "2026-02-23",
+      "scheduled": 24,
+      "done": 22,
+      "pct": 91.667,
+      "judged": true
+    },
+    {
+      "week": "2026-03-02",
+      "scheduled": 20,
+      "done": 17,
+      "pct": 85.0,
+      "judged": true
+    },
+    {
+      "week": "2026-03-09",
+      "scheduled": 14,
+      "done": 11,
+      "pct": 78.571,
+      "judged": true
+    },
+    {
+      "week": "2026-03-16",
+      "scheduled": 18,
+      "done": 17,
+      "pct": 94.444,
+      "judged": true
+    },
+    {
+      "week": "2026-03-23",
+      "scheduled": 25,
+      "done": 22,
+      "pct": 88.0,
+      "judged": true
+    },
+    {
+      "week": "2026-03-30",
+      "scheduled": 25,
+      "done": 25,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2026-04-06",
+      "scheduled": 19,
+      "done": 17,
+      "pct": 89.474,
+      "judged": true
+    },
+    {
+      "week": "2026-04-13",
+      "scheduled": 19,
+      "done": 19,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2026-04-20",
+      "scheduled": 20,
+      "done": 16,
+      "pct": 80.0,
+      "judged": true
+    },
+    {
+      "week": "2026-04-27",
+      "scheduled": 24,
+      "done": 22,
+      "pct": 91.667,
+      "judged": true
+    },
+    {
+      "week": "2026-05-04",
+      "scheduled": 24,
+      "done": 20,
+      "pct": 83.333,
+      "judged": true
+    },
+    {
+      "week": "2026-05-11",
+      "scheduled": 18,
+      "done": 17,
+      "pct": 94.444,
+      "judged": true
+    },
+    {
+      "week": "2026-05-18",
+      "scheduled": 19,
+      "done": 18,
+      "pct": 94.737,
+      "judged": true
+    },
+    {
+      "week": "2026-05-25",
+      "scheduled": 24,
+      "done": 17,
+      "pct": 70.833,
+      "judged": true
+    },
+    {
+      "week": "2026-06-01",
+      "scheduled": 16,
+      "done": 16,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2026-06-08",
+      "scheduled": 21,
+      "done": 20,
+      "pct": 95.238,
+      "judged": true
+    },
+    {
+      "week": "2026-06-15",
+      "scheduled": 9,
+      "done": 9,
+      "pct": 100.0,
+      "judged": false
+    },
+    {
+      "week": "2026-06-22",
+      "scheduled": 30,
+      "done": 29,
+      "pct": 96.667,
+      "judged": true
+    },
+    {
+      "week": "2026-06-29",
+      "scheduled": 16,
+      "done": 14,
+      "pct": 87.5,
+      "judged": true
+    },
+    {
+      "week": "2026-07-06",
+      "scheduled": 23,
+      "done": 20,
+      "pct": 86.957,
+      "judged": true
+    },
+    {
+      "week": "2026-07-13",
+      "scheduled": 14,
+      "done": 11,
+      "pct": 78.571,
+      "judged": true
+    },
+    {
+      "week": "2026-07-20",
+      "scheduled": 26,
+      "done": 26,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2026-07-27",
+      "scheduled": 16,
+      "done": 15,
+      "pct": 93.75,
+      "judged": true
+    },
+    {
+      "week": "2026-08-03",
+      "scheduled": 18,
+      "done": 17,
+      "pct": 94.444,
+      "judged": true
+    },
+    {
+      "week": "2026-08-10",
+      "scheduled": 18,
+      "done": 18,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2026-08-17",
+      "scheduled": 25,
+      "done": 24,
+      "pct": 96.0,
+      "judged": true
+    },
+    {
+      "week": "2026-08-24",
+      "scheduled": 18,
+      "done": 18,
+      "pct": 100.0,
+      "judged": true
+    },
+    {
+      "week": "2026-08-31",
+      "scheduled": 18,
+      "done": 16,
+      "pct": 88.889,
+      "judged": true
+    },
+    {
+      "week": "2026-09-07",
+      "scheduled": 16,
+      "done": 12,
+      "pct": 75.0,
+      "judged": true
+    },
+    {
+      "week": "2026-09-14",
+      "scheduled": 18,
+      "done": 17,
+      "pct": 94.444,
+      "judged": true
+    },
+    {
+      "week": "2026-09-21",
+      "scheduled": 25,
+      "done": 24,
+      "pct": 96.0,
+      "judged": true
+    }
+  ],
+  "monthly_labor": [
+    {
+      "month": "2025-09",
+      "hours": 232.25,
+      "emergency": 4.0,
+      "planned": 205.25,
+      "reactive": 27.0,
+      "by_type": {
+        "PM": 174.75,
+        "CM": 53.5,
+        "EMERGENCY": 4.0,
+        "PROJECT": 0.0
+      },
+      "emergency_pct": 1.722
+    },
+    {
+      "month": "2025-10",
+      "hours": 491.25,
+      "emergency": 12.0,
+      "planned": 457.25,
+      "reactive": 34.0,
+      "by_type": {
+        "PM": 258.75,
+        "CM": 204.5,
+        "EMERGENCY": 12.0,
+        "PROJECT": 16.0
+      },
+      "emergency_pct": 2.443
+    },
+    {
+      "month": "2025-11",
+      "hours": 389.25,
+      "emergency": 15.25,
+      "planned": 345.25,
+      "reactive": 44.0,
+      "by_type": {
+        "PM": 184.25,
+        "CM": 125.75,
+        "EMERGENCY": 15.25,
+        "PROJECT": 64.0
+      },
+      "emergency_pct": 3.918
+    },
+    {
+      "month": "2025-12",
+      "hours": 605.5,
+      "emergency": 15.75,
+      "planned": 571.25,
+      "reactive": 34.25,
+      "by_type": {
+        "PM": 242.0,
+        "CM": 331.75,
+        "EMERGENCY": 15.75,
+        "PROJECT": 16.0
+      },
+      "emergency_pct": 2.601
+    },
+    {
+      "month": "2026-01",
+      "hours": 442.25,
+      "emergency": 24.75,
+      "planned": 407.5,
+      "reactive": 34.75,
+      "by_type": {
+        "PM": 229.5,
+        "CM": 182.0,
+        "EMERGENCY": 24.75,
+        "PROJECT": 6.0
+      },
+      "emergency_pct": 5.596
+    },
+    {
+      "month": "2026-02",
+      "hours": 350.0,
+      "emergency": 13.5,
+      "planned": 302.5,
+      "reactive": 47.5,
+      "by_type": {
+        "PM": 154.5,
+        "CM": 163.5,
+        "EMERGENCY": 13.5,
+        "PROJECT": 18.5
+      },
+      "emergency_pct": 3.857
+    },
+    {
+      "month": "2026-03",
+      "hours": 436.75,
+      "emergency": 39.75,
+      "planned": 375.5,
+      "reactive": 61.25,
+      "by_type": {
+        "PM": 202.25,
+        "CM": 194.75,
+        "EMERGENCY": 39.75,
+        "PROJECT": 0.0
+      },
+      "emergency_pct": 9.101
+    },
+    {
+      "month": "2026-04",
+      "hours": 509.5,
+      "emergency": 27.25,
+      "planned": 482.25,
+      "reactive": 27.25,
+      "by_type": {
+        "PM": 232.5,
+        "CM": 217.75,
+        "EMERGENCY": 27.25,
+        "PROJECT": 32.0
+      },
+      "emergency_pct": 5.348
+    },
+    {
+      "month": "2026-05",
+      "hours": 473.25,
+      "emergency": 29.75,
+      "planned": 417.25,
+      "reactive": 56.0,
+      "by_type": {
+        "PM": 206.75,
+        "CM": 207.25,
+        "EMERGENCY": 29.75,
+        "PROJECT": 29.5
+      },
+      "emergency_pct": 6.286
+    },
+    {
+      "month": "2026-06",
+      "hours": 429.0,
+      "emergency": 10.0,
+      "planned": 419.0,
+      "reactive": 10.0,
+      "by_type": {
+        "PM": 231.25,
+        "CM": 128.25,
+        "EMERGENCY": 10.0,
+        "PROJECT": 59.5
+      },
+      "emergency_pct": 2.331
+    },
+    {
+      "month": "2026-07",
+      "hours": 522.0,
+      "emergency": 18.5,
+      "planned": 503.5,
+      "reactive": 18.5,
+      "by_type": {
+        "PM": 209.0,
+        "CM": 133.75,
+        "EMERGENCY": 18.5,
+        "PROJECT": 160.75
+      },
+      "emergency_pct": 3.544
+    },
+    {
+      "month": "2026-08",
+      "hours": 543.5,
+      "emergency": 11.5,
+      "planned": 468.0,
+      "reactive": 75.5,
+      "by_type": {
+        "PM": 196.5,
+        "CM": 291.0,
+        "EMERGENCY": 11.5,
+        "PROJECT": 44.5
+      },
+      "emergency_pct": 2.116
+    },
+    {
+      "month": "2026-09",
+      "hours": 434.25,
+      "emergency": 20.25,
+      "planned": 399.5,
+      "reactive": 34.75,
+      "by_type": {
+        "PM": 182.25,
+        "CM": 141.75,
+        "EMERGENCY": 20.25,
+        "PROJECT": 90.0
+      },
+      "emergency_pct": 4.663
+    }
+  ],
+  "monthly_counts": {
+    "2025-09": {
+      "PM": 84,
+      "CM": 22,
+      "EMERGENCY": 1,
+      "PROJECT": 0
+    },
+    "2025-10": {
+      "PM": 67,
+      "CM": 24,
+      "EMERGENCY": 3,
+      "PROJECT": 2
+    },
+    "2025-11": {
+      "PM": 64,
+      "CM": 28,
+      "EMERGENCY": 4,
+      "PROJECT": 0
+    },
+    "2025-12": {
+      "PM": 74,
+      "CM": 24,
+      "EMERGENCY": 4,
+      "PROJECT": 1
+    },
+    "2026-01": {
+      "PM": 68,
+      "CM": 16,
+      "EMERGENCY": 8,
+      "PROJECT": 0
+    },
+    "2026-02": {
+      "PM": 55,
+      "CM": 25,
+      "EMERGENCY": 3,
+      "PROJECT": 1
+    },
+    "2026-03": {
+      "PM": 70,
+      "CM": 27,
+      "EMERGENCY": 10,
+      "PROJECT": 1
+    },
+    "2026-04": {
+      "PM": 66,
+      "CM": 20,
+      "EMERGENCY": 7,
+      "PROJECT": 2
+    },
+    "2026-05": {
+      "PM": 65,
+      "CM": 22,
+      "EMERGENCY": 8,
+      "PROJECT": 1
+    },
+    "2026-06": {
+      "PM": 71,
+      "CM": 18,
+      "EMERGENCY": 2,
+      "PROJECT": 2
+    },
+    "2026-07": {
+      "PM": 68,
+      "CM": 14,
+      "EMERGENCY": 5,
+      "PROJECT": 1
+    },
+    "2026-08": {
+      "PM": 62,
+      "CM": 26,
+      "EMERGENCY": 4,
+      "PROJECT": 1
+    },
+    "2026-09": {
+      "PM": 64,
+      "CM": 18,
+      "EMERGENCY": 7,
+      "PROJECT": 0
+    }
+  },
+  "findings": [
+    {
+      "rank": 1,
+      "rule": "CM006",
+      "severity": "review",
+      "title": "Schedule compliance below target",
+      "subject": "plant",
+      "kind": "plant",
+      "asset": "",
+      "events": 4,
+      "first": "2025-11-24",
+      "last": "2026-05-31",
+      "labor_hours": 143.25,
+      "work_orders": [
+        "WO-10213",
+        "WO-10239",
+        "WO-10245",
+        "WO-10251",
+        "WO-10254",
+        "WO-10258",
+        "WO-10264",
+        "WO-10266",
+        "WO-10269",
+        "WO-10270",
+        "WO-10320",
+        "WO-10330",
+        "WO-10339",
+        "WO-10341",
+        "WO-10343",
+        "WO-10356",
+        "WO-10359",
+        "WO-10360",
+        "WO-10362",
+        "WO-10369",
+        "WO-10372",
+        "WO-10374",
+        "WO-10380",
+        "WO-10387",
+        "WO-10783",
+        "WO-10834",
+        "WO-10837",
+        "WO-10844",
+        "WO-10845",
+        "WO-10850",
+        "WO-10852"
+      ],
+      "text": "Schedule compliance below 75% in 4 of 54 judged weeks (weeks with at least 10 scheduled work orders): week of 2025-11-24 68%, week of 2025-12-22 72%, week of 2025-12-29 65%, week of 2026-05-25 71%. Over the window 88.7% of scheduled work orders were done in their scheduled week",
+      "likely_causes": [
+        "holiday, shutdown or absence weeks scheduled at full capacity",
+        "emergency work breaking into the weekly schedule",
+        "parts, permits or access not ready when the week started",
+        "the scheduled date not updated when a job was moved"
+      ],
+      "detail": {
+        "weeks": [
+          "2025-11-24",
+          "2025-12-22",
+          "2025-12-29",
+          "2026-05-25"
+        ]
+      }
+    },
+    {
+      "rank": 2,
+      "rule": "CM004",
+      "severity": "review",
+      "title": "Craft backlog above limit",
+      "subject": "ELEC",
+      "kind": "craft",
+      "asset": "",
+      "events": 11,
+      "first": "2026-05-11",
+      "last": "2026-07-05",
+      "labor_hours": 0.0,
+      "work_orders": [],
+      "text": "Total backlog above 4.0 crew-weeks at the end of 11 of 56 weeks; the longest run is 8 weeks from the week of 2026-05-11. Peak 6.7 crew-weeks (308 estimated hours over a mean 46 available hours a week) in the week of 2026-06-01, of which ready backlog 4.3 crew-weeks",
+      "likely_causes": [
+        "crew capacity below the work coming in (a vacancy, long absence or overtime limit)",
+        "a project or shutdown load landing on one craft",
+        "work orders waiting on parts or access piling up",
+        "estimates on open work orders set too high or never updated"
+      ],
+      "detail": {
+        "weeks_above": 11,
+        "longest_run": 8,
+        "peak_weeks": 6.743,
+        "peak_week": "2026-06-01"
+      }
+    },
+    {
+      "rank": 3,
+      "rule": "CM007",
+      "severity": "review",
+      "title": "Work orders open past their priority target",
+      "subject": "priority 3",
+      "kind": "priority",
+      "asset": "",
+      "events": 1,
+      "first": "2026-04-20",
+      "last": "2026-04-20",
+      "labor_hours": 0.0,
+      "work_orders": [
+        "WO-10748"
+      ],
+      "text": "1 work order open past the 45-day target for priority 3 at the end of the data (2026-09-27); the oldest is WO-10748 on AC-301, 160 days old. By craft: MECH 1",
+      "likely_causes": [
+        "work orders waiting on parts, a contractor or a shutdown window",
+        "work that was done but never closed in the CMMS",
+        "a priority set at creation that no longer fits the job",
+        "too few hours of the craft for the work coming in"
+      ],
+      "detail": {
+        "priority": 3,
+        "by_craft": {
+          "MECH": 1
+        }
+      }
+    },
+    {
+      "rank": 4,
+      "rule": "CM003",
+      "severity": "review",
+      "title": "Repeat failure with the same failure code",
+      "subject": "CV-203 BELT-TRACK",
+      "kind": "asset",
+      "asset": "CV-203",
+      "events": 13,
+      "first": "2025-11-14",
+      "last": "2026-05-07",
+      "labor_hours": 81.5,
+      "work_orders": [
+        "WO-10241",
+        "WO-10313",
+        "WO-10408",
+        "WO-10436",
+        "WO-10498",
+        "WO-10532",
+        "WO-10559",
+        "WO-10609",
+        "WO-10694",
+        "WO-10724",
+        "WO-10728",
+        "WO-10792",
+        "WO-10803"
+      ],
+      "text": "13 failures coded BELT-TRACK, each within 30 days of the one before, in 1 chain, from 2025-11-14 to 2026-05-07; median 15 days apart. The repairs closed and the same failure came back",
+      "likely_causes": [
+        "the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness)",
+        "a replacement part of the wrong specification or quality",
+        "an operating condition that keeps causing the failure (load, material, setup)",
+        "failure codes chosen loosely, grouping different problems under one code"
+      ],
+      "detail": {
+        "code": "BELT-TRACK",
+        "chains": 1,
+        "gaps": [
+          20,
+          29,
+          12,
+          18,
+          14,
+          7,
+          16,
+          23,
+          11,
+          1,
+          19,
+          4
+        ]
+      }
+    },
+    {
+      "rank": 5,
+      "rule": "CM002",
+      "severity": "review",
+      "title": "Emergency work rising after missed PMs",
+      "subject": "P-104",
+      "kind": "asset",
+      "asset": "P-104",
+      "events": 5,
+      "first": "2026-03-03",
+      "last": "2026-05-16",
+      "labor_hours": 25.5,
+      "work_orders": [
+        "WO-10595",
+        "WO-10621",
+        "WO-10664",
+        "WO-10779",
+        "WO-10829"
+      ],
+      "text": "5 emergency work orders in the 90 days after the PM due 2026-03-03 was missed or late, against 0.5 expected at the asset's own rate before it (1 emergency in 184 days). The first came on 2026-03-05, 2 days after that due date",
+      "likely_causes": [
+        "lubrication, inspection or adjustment skipped long enough for wear to progress",
+        "a PM that was deferred and never caught up after a busy period",
+        "a change in duty or operating conditions on the asset",
+        "a failure mode the PM tasks do not cover"
+      ],
+      "detail": {
+        "missed_due": "2026-03-03",
+        "after": 5,
+        "before": 1,
+        "days_before": 184,
+        "expected": 0.489,
+        "lag_days": 2
+      }
+    },
+    {
+      "rank": 6,
+      "rule": "CM003",
+      "severity": "review",
+      "title": "Repeat failure with the same failure code",
+      "subject": "P-104 CAVITATION",
+      "kind": "asset",
+      "asset": "P-104",
+      "events": 5,
+      "first": "2026-03-24",
+      "last": "2026-06-12",
+      "labor_hours": 35.5,
+      "work_orders": [
+        "WO-10664",
+        "WO-10700",
+        "WO-10787",
+        "WO-10829",
+        "WO-10907"
+      ],
+      "text": "5 failures coded CAVITATION, each within 30 days of the one before, in 1 chain, from 2026-03-24 to 2026-06-12; median 20 days apart. The repairs closed and the same failure came back",
+      "likely_causes": [
+        "the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness)",
+        "a replacement part of the wrong specification or quality",
+        "an operating condition that keeps causing the failure (load, material, setup)",
+        "failure codes chosen loosely, grouping different problems under one code"
+      ],
+      "detail": {
+        "code": "CAVITATION",
+        "chains": 1,
+        "gaps": [
+          12,
+          26,
+          15,
+          27
+        ]
+      }
+    },
+    {
+      "rank": 7,
+      "rule": "CM001",
+      "severity": "review",
+      "title": "PM compliance below target",
+      "subject": "MX-401",
+      "kind": "asset",
+      "asset": "MX-401",
+      "events": 4,
+      "first": "2025-09-02",
+      "last": "2026-06-29",
+      "labor_hours": 11.5,
+      "work_orders": [
+        "WO-10012",
+        "WO-10088",
+        "WO-10374",
+        "WO-10945"
+      ],
+      "text": "4 of 15 PMs due were not done on time (3 late, 1 missed): PM compliance 73.3% against a target of 80%. Not on time from the PM due 2025-09-02 to the one due 2026-06-29. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-MX-401-INSP every 30 days, 3.0 days; PM-MX-401-OIL every 180 days, 18.0 days",
+      "likely_causes": [
+        "crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences)",
+        "production would not release the asset for the PM window",
+        "the PM needs access, lockout or parts that were not planned ahead",
+        "the PM interval or task content no longer fits how the asset runs"
+      ],
+      "detail": {
+        "due": 15,
+        "late": 3,
+        "missed": 1,
+        "compliance_pct": 73.333
+      }
+    },
+    {
+      "rank": 8,
+      "rule": "CM002",
+      "severity": "review",
+      "title": "Emergency work rising after missed PMs",
+      "subject": "CV-203",
+      "kind": "asset",
+      "asset": "CV-203",
+      "events": 3,
+      "first": "2025-11-24",
+      "last": "2026-01-22",
+      "labor_hours": 12.0,
+      "work_orders": [
+        "WO-10408",
+        "WO-10436",
+        "WO-10468"
+      ],
+      "text": "3 emergency work orders in the 90 days after the PM due 2025-11-24 was missed or late, against 1.1 expected at the asset's own rate before it (1 emergency in 85 days). The first came on 2026-01-02, 39 days after that due date",
+      "likely_causes": [
+        "lubrication, inspection or adjustment skipped long enough for wear to progress",
+        "a PM that was deferred and never caught up after a busy period",
+        "a change in duty or operating conditions on the asset",
+        "a failure mode the PM tasks do not cover"
+      ],
+      "detail": {
+        "missed_due": "2025-11-24",
+        "after": 3,
+        "before": 1,
+        "days_before": 85,
+        "expected": 1.059,
+        "lag_days": 39
+      }
+    },
+    {
+      "rank": 9,
+      "rule": "CM003",
+      "severity": "review",
+      "title": "Repeat failure with the same failure code",
+      "subject": "P-102 COUPLING",
+      "kind": "asset",
+      "asset": "P-102",
+      "events": 3,
+      "first": "2025-10-01",
+      "last": "2025-10-12",
+      "labor_hours": 25.5,
+      "work_orders": [
+        "WO-10110",
+        "WO-10138",
+        "WO-10142"
+      ],
+      "text": "3 failures coded COUPLING, each within 30 days of the one before, in 1 chain, from 2025-10-01 to 2025-10-12; median 6 days apart. The repairs closed and the same failure came back",
+      "likely_causes": [
+        "the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness)",
+        "a replacement part of the wrong specification or quality",
+        "an operating condition that keeps causing the failure (load, material, setup)",
+        "failure codes chosen loosely, grouping different problems under one code"
+      ],
+      "detail": {
+        "code": "COUPLING",
+        "chains": 1,
+        "gaps": [
+          10,
+          1
+        ]
+      }
+    },
+    {
+      "rank": 10,
+      "rule": "CM003",
+      "severity": "review",
+      "title": "Repeat failure with the same failure code",
+      "subject": "PR-501 SENSOR",
+      "kind": "asset",
+      "asset": "PR-501",
+      "events": 3,
+      "first": "2026-03-03",
+      "last": "2026-04-11",
+      "labor_hours": 36.5,
+      "work_orders": [
+        "WO-10587",
+        "WO-10650",
+        "WO-10718"
+      ],
+      "text": "3 failures coded SENSOR, each within 30 days of the one before, in 1 chain, from 2026-03-03 to 2026-04-11; median 20 days apart. The repairs closed and the same failure came back",
+      "likely_causes": [
+        "the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness)",
+        "a replacement part of the wrong specification or quality",
+        "an operating condition that keeps causing the failure (load, material, setup)",
+        "failure codes chosen loosely, grouping different problems under one code"
+      ],
+      "detail": {
+        "code": "SENSOR",
+        "chains": 1,
+        "gaps": [
+          18,
+          21
+        ]
+      }
+    },
+    {
+      "rank": 11,
+      "rule": "CM001",
+      "severity": "review",
+      "title": "PM compliance below target",
+      "subject": "CH-601",
+      "kind": "asset",
+      "asset": "CH-601",
+      "events": 4,
+      "first": "2025-12-25",
+      "last": "2026-07-23",
+      "labor_hours": 19.0,
+      "work_orders": [
+        "WO-10352",
+        "WO-10449",
+        "WO-10633",
+        "WO-11008"
+      ],
+      "text": "4 of 17 PMs due were not done on time (4 late, 0 missed): PM compliance 76.5% against a target of 80%. Not on time from the PM due 2025-12-25 to the one due 2026-07-23. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-CH-601-CTRL every 90 days, 9.0 days; PM-CH-601-INSP every 30 days, 3.0 days",
+      "likely_causes": [
+        "crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences)",
+        "production would not release the asset for the PM window",
+        "the PM needs access, lockout or parts that were not planned ahead",
+        "the PM interval or task content no longer fits how the asset runs"
+      ],
+      "detail": {
+        "due": 17,
+        "late": 4,
+        "missed": 0,
+        "compliance_pct": 76.471
+      }
+    },
+    {
+      "rank": 12,
+      "rule": "CM001",
+      "severity": "review",
+      "title": "PM compliance below target",
+      "subject": "DC-951",
+      "kind": "asset",
+      "asset": "DC-951",
+      "events": 4,
+      "first": "2025-11-28",
+      "last": "2026-09-24",
+      "labor_hours": 6.0,
+      "work_orders": [
+        "WO-10266",
+        "WO-10364",
+        "WO-10844",
+        "WO-11204"
+      ],
+      "text": "4 of 13 PMs due were not done on time (2 late, 2 missed): PM compliance 69.2% against a target of 80%. Not on time from the PM due 2025-11-28 to the one due 2026-09-24. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-DC-951-FILT every 30 days, 3.0 days",
+      "likely_causes": [
+        "crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences)",
+        "production would not release the asset for the PM window",
+        "the PM needs access, lockout or parts that were not planned ahead",
+        "the PM interval or task content no longer fits how the asset runs"
+      ],
+      "detail": {
+        "due": 13,
+        "late": 2,
+        "missed": 2,
+        "compliance_pct": 69.231
+      }
+    },
+    {
+      "rank": 13,
+      "rule": "CM002",
+      "severity": "review",
+      "title": "Emergency work rising after missed PMs",
+      "subject": "AC-302",
+      "kind": "asset",
+      "asset": "AC-302",
+      "events": 3,
+      "first": "2025-09-17",
+      "last": "2025-11-18",
+      "labor_hours": 11.0,
+      "work_orders": [
+        "WO-10101",
+        "WO-10167",
+        "WO-10257"
+      ],
+      "text": "3 emergency work orders in the 90 days after the PM due 2025-09-17 was missed or late, against 0.0 expected at the asset's own rate before it (0 emergencies in 17 days). The first came on 2025-09-28, 11 days after that due date",
+      "likely_causes": [
+        "lubrication, inspection or adjustment skipped long enough for wear to progress",
+        "a PM that was deferred and never caught up after a busy period",
+        "a change in duty or operating conditions on the asset",
+        "a failure mode the PM tasks do not cover"
+      ],
+      "detail": {
+        "missed_due": "2025-09-17",
+        "after": 3,
+        "before": 0,
+        "days_before": 17,
+        "expected": 0.0,
+        "lag_days": 11
+      }
+    },
+    {
+      "rank": 14,
+      "rule": "CM003",
+      "severity": "review",
+      "title": "Repeat failure with the same failure code",
+      "subject": "AC-302 OVERHEAT",
+      "kind": "asset",
+      "asset": "AC-302",
+      "events": 3,
+      "first": "2025-11-15",
+      "last": "2025-11-22",
+      "labor_hours": 32.25,
+      "work_orders": [
+        "WO-10245",
+        "WO-10260",
+        "WO-10275"
+      ],
+      "text": "3 failures coded OVERHEAT, each within 30 days of the one before, in 1 chain, from 2025-11-15 to 2025-11-22; median 4 days apart. The repairs closed and the same failure came back",
+      "likely_causes": [
+        "the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness)",
+        "a replacement part of the wrong specification or quality",
+        "an operating condition that keeps causing the failure (load, material, setup)",
+        "failure codes chosen loosely, grouping different problems under one code"
+      ],
+      "detail": {
+        "code": "OVERHEAT",
+        "chains": 1,
+        "gaps": [
+          4,
+          3
+        ]
+      }
+    },
+    {
+      "rank": 15,
+      "rule": "CM003",
+      "severity": "review",
+      "title": "Repeat failure with the same failure code",
+      "subject": "P-103 IMPELLER",
+      "kind": "asset",
+      "asset": "P-103",
+      "events": 3,
+      "first": "2026-05-25",
+      "last": "2026-06-06",
+      "labor_hours": 29.0,
+      "work_orders": [
+        "WO-10864",
+        "WO-10882",
+        "WO-10895"
+      ],
+      "text": "3 failures coded IMPELLER, each within 30 days of the one before, in 1 chain, from 2026-05-25 to 2026-06-06; median 6 days apart. The repairs closed and the same failure came back",
+      "likely_causes": [
+        "the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness)",
+        "a replacement part of the wrong specification or quality",
+        "an operating condition that keeps causing the failure (load, material, setup)",
+        "failure codes chosen loosely, grouping different problems under one code"
+      ],
+      "detail": {
+        "code": "IMPELLER",
+        "chains": 1,
+        "gaps": [
+          7,
+          5
+        ]
+      }
+    },
+    {
+      "rank": 16,
+      "rule": "CM001",
+      "severity": "review",
+      "title": "PM compliance below target",
+      "subject": "CP-971",
+      "kind": "asset",
+      "asset": "CP-971",
+      "events": 3,
+      "first": "2026-03-05",
+      "last": "2026-09-01",
+      "labor_hours": 5.75,
+      "work_orders": [
+        "WO-10572",
+        "WO-10958",
+        "WO-11135"
+      ],
+      "text": "3 of 7 PMs due were not done on time (3 late, 0 missed): PM compliance 57.1% against a target of 80%. Not on time from the PM due 2026-03-05 to the one due 2026-09-01. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-CP-971-INSP every 60 days, 6.0 days",
+      "likely_causes": [
+        "crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences)",
+        "production would not release the asset for the PM window",
+        "the PM needs access, lockout or parts that were not planned ahead",
+        "the PM interval or task content no longer fits how the asset runs"
+      ],
+      "detail": {
+        "due": 7,
+        "late": 3,
+        "missed": 0,
+        "compliance_pct": 57.143
+      }
+    },
+    {
+      "rank": 17,
+      "rule": "CM001",
+      "severity": "review",
+      "title": "PM compliance below target",
+      "subject": "LT-962",
+      "kind": "asset",
+      "asset": "LT-962",
+      "events": 1,
+      "first": "2026-04-10",
+      "last": "2026-04-10",
+      "labor_hours": 0.0,
+      "work_orders": [
+        "WO-10695"
+      ],
+      "text": "1 of 4 PMs due were not done on time (0 late, 1 missed): PM compliance 75.0% against a target of 80%. Not on time from the PM due 2026-04-10 to the one due 2026-04-10. On time means done by the due date plus the grace window (10% of the interval, at least 1 day): PM-LT-962-INSP every 90 days, 9.0 days",
+      "likely_causes": [
+        "crew capacity short in the weeks the PMs fell due (holidays, vacancies, absences)",
+        "production would not release the asset for the PM window",
+        "the PM needs access, lockout or parts that were not planned ahead",
+        "the PM interval or task content no longer fits how the asset runs"
+      ],
+      "detail": {
+        "due": 4,
+        "late": 0,
+        "missed": 1,
+        "compliance_pct": 75.0
+      }
+    },
+    {
+      "rank": 18,
+      "rule": "CM011",
+      "severity": "data",
+      "title": "Closed long after the last labor",
+      "subject": "work_orders.csv",
+      "kind": "file",
+      "asset": "",
+      "events": 20,
+      "first": "2025-11-08",
+      "last": "2026-07-06",
+      "labor_hours": 69.75,
+      "work_orders": [
+        "WO-10226",
+        "WO-10258",
+        "WO-10280",
+        "WO-10299",
+        "WO-10333",
+        "WO-10341",
+        "WO-10380",
+        "WO-10408",
+        "WO-10429",
+        "WO-10439",
+        "WO-10458",
+        "WO-10464",
+        "WO-10512",
+        "WO-10557",
+        "WO-10580",
+        "WO-10628",
+        "WO-10814",
+        "WO-10866",
+        "WO-10975",
+        "WO-10985"
+      ],
+      "text": "20 work orders closed more than 14 days after the last labor on them: WO-10226, WO-10258, WO-10280, WO-10299, WO-10333, WO-10341, WO-10380, WO-10408 and 12 more; median lag 54 days, longest 70",
+      "likely_causes": [
+        "closeout paperwork waiting on a review or sign-off step",
+        "work orders left open in the CMMS after the job was done"
+      ],
+      "detail": {}
+    },
+    {
+      "rank": 19,
+      "rule": "CM009",
+      "severity": "data",
+      "title": "Missing failure code on corrective work",
+      "subject": "work_orders.csv",
+      "kind": "file",
+      "asset": "",
+      "events": 12,
+      "first": "2025-09-10",
+      "last": "2026-06-24",
+      "labor_hours": 119.25,
+      "work_orders": [
+        "WO-10039",
+        "WO-10165",
+        "WO-10405",
+        "WO-10474",
+        "WO-10497",
+        "WO-10625",
+        "WO-10637",
+        "WO-10746",
+        "WO-10779",
+        "WO-10794",
+        "WO-10828",
+        "WO-10954"
+      ],
+      "text": "12 work orders closed as corrective work with no failure code, so they drop out of repeat-failure checks: WO-10039, WO-10165, WO-10405, WO-10474, WO-10497, WO-10625, WO-10637, WO-10746 and 4 more",
+      "likely_causes": [
+        "the failure code is optional at closeout in the CMMS",
+        "no code in the list fits the failure that was found"
+      ],
+      "detail": {}
+    },
+    {
+      "rank": 20,
+      "rule": "CM010",
+      "severity": "data",
+      "title": "Zero labor hours on completed corrective work",
+      "subject": "work_orders.csv",
+      "kind": "file",
+      "asset": "",
+      "events": 5,
+      "first": "2025-09-15",
+      "last": "2026-05-19",
+      "labor_hours": 0.0,
+      "work_orders": [
+        "WO-10056",
+        "WO-10290",
+        "WO-10350",
+        "WO-10435",
+        "WO-10840"
+      ],
+      "text": "5 work orders closed as completed corrective work with no labor hours booked: WO-10056, WO-10290, WO-10350, WO-10435, WO-10840",
+      "likely_causes": [
+        "labor booked to another work order or not booked at all",
+        "contractor work recorded without hours"
+      ],
+      "detail": {}
+    },
+    {
+      "rank": 21,
+      "rule": "CM013",
+      "severity": "data",
+      "title": "Row left out: unreadable value or unknown reference",
+      "subject": "labor.csv",
+      "kind": "file",
+      "asset": "",
+      "events": 5,
+      "first": null,
+      "last": null,
+      "labor_hours": 0.0,
+      "work_orders": [],
+      "text": "5 rows left out: line 546: labor booked to work order 'WO-99017', which is not in the export or was left out; line 633: labor booked to work order 'WO-10482', which is not in the export or was left out; line 634: labor booked to work order 'WO-10482', which is not in the export or was left out; line 649: labor booked to work order 'WO-10508', which is not in the export or was left out; line 1090: hours out of range: '-3.00'",
+      "likely_causes": [
+        "a garbled export line or a manual edit to the file",
+        "labor booked to a work order missing from the export"
+      ],
+      "detail": {}
+    },
+    {
+      "rank": 22,
+      "rule": "CM012",
+      "severity": "data",
+      "title": "Closed without a completion date",
+      "subject": "work_orders.csv",
+      "kind": "file",
+      "asset": "",
+      "events": 4,
+      "first": "2026-03-14",
+      "last": "2026-07-29",
+      "labor_hours": 35.75,
+      "work_orders": [
+        "WO-10622",
+        "WO-10794",
+        "WO-11007",
+        "WO-11054"
+      ],
+      "text": "4 work orders closed with no completion date; repair time cannot be measured and their closed date stands in for the completion: WO-10622, WO-10794, WO-11007, WO-11054",
+      "likely_causes": [
+        "closed in bulk without a completion date",
+        "the completion date cleared by an import or a status change"
+      ],
+      "detail": {}
+    },
+    {
+      "rank": 23,
+      "rule": "CM008",
+      "severity": "data",
+      "title": "Completed before created",
+      "subject": "work_orders.csv",
+      "kind": "file",
+      "asset": "",
+      "events": 3,
+      "first": "2025-11-14",
+      "last": "2026-05-03",
+      "labor_hours": 10.25,
+      "work_orders": [
+        "WO-10241",
+        "WO-10408",
+        "WO-10792"
+      ],
+      "text": "3 work orders completed before they were created: WO-10241, WO-10408, WO-10792",
+      "likely_causes": [
+        "a date typed wrong at entry or a year rolled back",
+        "a work order raised after the fact for work already done"
+      ],
+      "detail": {}
+    },
+    {
+      "rank": 24,
+      "rule": "CM013",
+      "severity": "data",
+      "title": "Row left out: unreadable value or unknown reference",
+      "subject": "work_orders.csv",
+      "kind": "file",
+      "asset": "",
+      "events": 2,
+      "first": null,
+      "last": null,
+      "labor_hours": 0.0,
+      "work_orders": [],
+      "text": "2 rows left out: line 483: not a timestamp: '2026-13-45T08:00-05:00'; line 509: not a timestamp with a UTC offset: 'n/a'",
+      "likely_causes": [
+        "a garbled export line or a manual edit to the file",
+        "labor booked to a work order missing from the export"
+      ],
+      "detail": {}
+    }
+  ],
+  "stories": [
+    {
+      "kind": "pm",
+      "rule": "CM002",
+      "subject": "P-104",
+      "title": "Emergency work rising after missed PMs",
+      "first_day": "2026-01-20",
+      "last_day": "2026-05-16",
+      "first_emergency": "2026-03-05",
+      "missed_due": "2026-03-03",
+      "events": 5,
+      "checked": 5,
+      "missed": 3,
+      "share_pct": 60.0,
+      "craft": "MECH",
+      "dip_weeks": 6,
+      "lowest_capacity_pct": 50.0,
+      "text": "P-104 (Batch feed pump, pump, criticality A): PMs stopped being done on time from the one due 2026-01-20. 3 of the 5 PMs due from then to 2026-03-03 were missed or late, against 16 of 17 on time before. MECH crew capacity was below 85% of its median (144 available hours a week) in 6 of the 8 weeks up to 2026-01-20, at its lowest 50%. Emergency work orders followed: the first on 2026-03-05, 44 days after that first missed PM, and 5 in the 90 days after the PM due 2026-03-03 against 0.5 expected at the asset's own rate before. Labor on those emergencies: 25.5 hours. Likely causes to check: lubrication, inspection or adjustment skipped long enough for wear to progress; a PM that was deferred and never caught up after a busy period; a change in duty or operating conditions on the asset; a failure mode the PM tasks do not cover."
+    },
+    {
+      "kind": "repeat",
+      "rule": "CM003",
+      "subject": "CV-203 BELT-TRACK",
+      "title": "Repeat failure with the same failure code",
+      "first_day": "2025-11-14",
+      "last_day": "2026-05-07",
+      "events": 13,
+      "checked": 19,
+      "share_pct": 68.421,
+      "code": "BELT-TRACK",
+      "text": "CV-203 (Case conveyor, conveyor, criticality A): 13 failures coded BELT-TRACK from 2025-11-14 to 2026-05-07, median 15 days apart (from 1 to 29). They are 13 of the 19 failures on the asset in that span. Each repair was closed and the failure came back: a fix that does not hold. Cause codes recorded: MISALIGNMENT 5, WEAR 4, UNKNOWN 2, blank 2. Labor on the chain: 81.5 hours. A project work order on the asset was completed on 2026-05-15. No failure with this code in the 143 days after the last one. Likely causes to check: the repair treats a symptom and the root cause remains (alignment, a worn mating part, a design weakness); a replacement part of the wrong specification or quality; an operating condition that keeps causing the failure (load, material, setup); failure codes chosen loosely, grouping different problems under one code."
+    },
+    {
+      "kind": "backlog",
+      "rule": "CM004",
+      "subject": "ELEC",
+      "title": "Craft backlog above limit",
+      "first_day": "2026-05-11",
+      "last_day": "2026-07-05",
+      "events": 11,
+      "checked": 20,
+      "share_pct": 50.0,
+      "first_half_weeks": 0.685,
+      "second_half_weeks": 3.685,
+      "text": "ELEC backlog: a mean of 0.7 crew-weeks in the first half of the window and 3.7 in the second (from the week of 2026-03-16). It passed 4.0 crew-weeks in the week of 2026-05-11 and was above it at the end of 10 of the 20 weeks from then on, peaking at 6.7 crew-weeks in the week of 2026-06-01. Available ELEC hours went from 64 a week in the first half to 52 in the second, while estimated hours of new ELEC work went from 18 a week to 36 (14 of them project work). At the peak, 4.3 of the 6.7 crew-weeks were ready to schedule. Likely causes to check: crew capacity below the work coming in (a vacancy, long absence or overtime limit); a project or shutdown load landing on one craft; work orders waiting on parts or access piling up; estimates on open work orders set too high or never updated."
+    }
+  ],
+  "rows_left_out": [
+    {
+      "file": "work_orders.csv",
+      "line": 483,
+      "rule": "CM013",
+      "subject": "WO-10482",
+      "text": "not a timestamp: '2026-13-45T08:00-05:00'"
+    },
+    {
+      "file": "work_orders.csv",
+      "line": 509,
+      "rule": "CM013",
+      "subject": "WO-10508",
+      "text": "not a timestamp with a UTC offset: 'n/a'"
+    },
+    {
+      "file": "labor.csv",
+      "line": 546,
+      "rule": "CM013",
+      "subject": "WO-99017",
+      "text": "labor booked to work order 'WO-99017', which is not in the export or was left out"
+    },
+    {
+      "file": "labor.csv",
+      "line": 633,
+      "rule": "CM013",
+      "subject": "WO-10482",
+      "text": "labor booked to work order 'WO-10482', which is not in the export or was left out"
+    },
+    {
+      "file": "labor.csv",
+      "line": 634,
+      "rule": "CM013",
+      "subject": "WO-10482",
+      "text": "labor booked to work order 'WO-10482', which is not in the export or was left out"
+    },
+    {
+      "file": "labor.csv",
+      "line": 649,
+      "rule": "CM013",
+      "subject": "WO-10508",
+      "text": "labor booked to work order 'WO-10508', which is not in the export or was left out"
+    },
+    {
+      "file": "labor.csv",
+      "line": 1090,
+      "rule": "CM013",
+      "subject": "WO-10831",
+      "text": "hours out of range: '-3.00'"
+    }
+  ]
+}
